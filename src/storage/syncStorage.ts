@@ -293,8 +293,9 @@ export function createSyncStorage(
 
     async getSyncInfo(): Promise<SyncStorageInfo> {
       await ensureInitialized();
-      const latest = await db.getFirstAsync<{ ts: number | null }>(
-        `SELECT MAX(ts) AS ts FROM (
+      const info = await db.getFirstAsync<{ latest_ts: number | null; tombstone_count: number }>(
+        `SELECT (
+           SELECT MAX(ts) FROM (
            SELECT COALESCE(NULLIF(updated_at, 0), created_at) AS ts FROM transactions
            UNION ALL
            SELECT COALESCE(NULLIF(updated_at, 0), 0) AS ts FROM categories
@@ -304,14 +305,13 @@ export function createSyncStorage(
            SELECT updated_at AS ts FROM recurring_transactions
            UNION ALL
            SELECT updated_at AS ts FROM financial_goals
-         );`
-      );
-      const tombstones = await db.getFirstAsync<{ count: number }>(
-        'SELECT COUNT(*) AS count FROM deleted_tombstones;'
+           )
+         ) AS latest_ts,
+         (SELECT COUNT(*) FROM deleted_tombstones) AS tombstone_count;`
       );
       return {
-        latestUpdatedAt: toEpochMs(latest?.ts),
-        tombstoneCount: toEpochMs(tombstones?.count),
+        latestUpdatedAt: toEpochMs(info?.latest_ts),
+        tombstoneCount: toEpochMs(info?.tombstone_count),
       };
     },
 

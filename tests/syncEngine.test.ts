@@ -6,6 +6,26 @@ import { createSyncStorage } from '../src/storage/syncStorage';
 import type { KyrosSyncDeltaV1 } from '../src/storage/types';
 
 describe('syncEngine (draft)', () => {
+  it('reads sync status from one consistent database snapshot', async () => {
+    const { db, close } = createBunSqliteAdapter();
+    try {
+      await initializeSchema(db);
+      const storage = createSyncStorage(db);
+      await storage.initialize();
+      await db.runAsync('UPDATE categories SET updated_at = 0;');
+      await db.runAsync('UPDATE categories SET updated_at = 1234 WHERE id = 1;');
+      await db.runAsync(
+        'INSERT INTO deleted_tombstones (entity_type, entity_id, deleted_at) VALUES (?, ?, ?);',
+        'goal',
+        999,
+        2345
+      );
+
+      const info = await storage.getSyncInfo();
+      expect(info).toEqual({ latestUpdatedAt: 1234, tombstoneCount: 1 });
+    } finally { close(); }
+  });
+
   it('does not overwrite a legacy category with an older incoming update', async () => {
     const { db, close } = createBunSqliteAdapter();
     try {
