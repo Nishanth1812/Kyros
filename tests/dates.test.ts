@@ -1,7 +1,10 @@
 import { describe, expect, test } from 'bun:test';
-import { currentMonthBounds, currentMonthLabel } from '../src/lib/dates';
+import { currentMonthBounds, currentMonthLabel, msUntilNextLocalMidnight } from '../src/lib/dates';
 
 describe('currentMonthBounds', () => {
+  test('schedules the next update just after local midnight', () => {
+    expect(msUntilNextLocalMidnight(new Date(2026, 11, 31, 23, 59, 59, 900))).toBe(150);
+  });
   test('test_current_month_bounds_use_local_calendar_dates', () => {
     // A year boundary: the last day of December stays in December.
     expect(currentMonthBounds(new Date(2025, 11, 31, 23, 59, 59))).toEqual({

@@ -41,3 +41,17 @@ export function formatDisplayDate(iso: string): string {
     year: 'numeric',
   }).format(date);
 }
+
+/** Positive milliseconds from `now` until the next local midnight (00:00:00.050). */
+export function msUntilNextLocalMidnight(now: Date = new Date()): number {
+  const nextMidnight = new Date(
+    now.getFullYear(),
+    now.getMonth(),
+    now.getDate() + 1,
+    0,
+    0,
+    0,
+    50
+  );
+  return Math.max(1, nextMidnight.getTime() - now.getTime());
+}

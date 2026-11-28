@@ -8,6 +8,7 @@ import {
   useState,
   type ReactNode,
 } from 'react';
+import { AppState } from 'react-native';
 
 import {
   getBudgetStorage,
@@ -17,6 +18,7 @@ import {
   getRecurringStorage,
   getTransactionStorage,
 } from '../lib/database';
+import { msUntilNextLocalMidnight, todayISO } from '../lib/dates';
 import { findDueRecurringTransactions } from '../lib/recurringEngine';
 import {
   exportBackupData,
@@ -130,7 +132,32 @@ export function TransactionsProvider({ children }: { children: ReactNode }) {
     [categories]
   );
 
-  const todayStr = useMemo(() => new Date().toISOString().split('T')[0], []);
+  // Local calendar date for due-recurring checks. It rolls over at local
+  // midnight instead of staying frozen on the day the provider mounted.
+  const [todayStr, setTodayStr] = useState(todayISO);
+
+  useEffect(() => {
+    let timer: ReturnType<typeof setTimeout>;
+    const scheduleRollover = () => {
+      clearTimeout(timer);
+      timer = setTimeout(() => {
+        setTodayStr(todayISO());
+        scheduleRollover();
+      }, msUntilNextLocalMidnight());
+    };
+    scheduleRollover();
+    const subscription = AppState.addEventListener('change', (state) => {
+      if (state === 'active') {
+        setTodayStr(todayISO());
+        scheduleRollover();
+      }
+    });
+    return () => {
+      clearTimeout(timer);
+      subscription.remove();
+    };
+  }, []);
+
   const dueRecurring = useMemo(
     () => findDueRecurringTransactions(recurring, todayStr),
     [recurring, todayStr]

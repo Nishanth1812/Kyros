@@ -14,6 +14,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import ScreenHeader from '../components/ScreenHeader';
 import { formatTransactionsToCsv } from '../lib/csvExport';
+import { todayISO } from '../lib/dates';
 import { getSyncStorage } from '../lib/database';
 import { defaultFileBridge } from '../lib/fileBridge';
 import type { RootStackParamList } from '../navigation/types';
@@ -75,7 +76,7 @@ export default function DataManagementScreen() {
     try {
       const backup = await exportBackup();
       const jsonString = JSON.stringify(backup, null, 2);
-      const today = new Date().toISOString().split('T')[0];
+      const today = todayISO();
       const filename = `kyros-backup-${today}.json`;
       const saved = await defaultFileBridge.saveBackupFile(filename, jsonString);
       if (saved) {
@@ -98,7 +99,7 @@ export default function DataManagementScreen() {
     setFeedback(null);
     try {
       const csvString = formatTransactionsToCsv(transactions, categories);
-      const today = new Date().toISOString().split('T')[0];
+      const today = todayISO();
       const filename = `kyros-transactions-${today}.csv`;
       const saved = await defaultFileBridge.saveBackupFile(filename, csvString, 'text/csv');
       if (saved) {

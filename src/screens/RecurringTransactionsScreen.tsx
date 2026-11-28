@@ -14,6 +14,7 @@ import {
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import ScreenHeader from '../components/ScreenHeader';
+import { todayISO } from '../lib/dates';
 import { formatMinorUnits, parseAmountToMinorUnits } from '../lib/money';
 import { formatFrequency } from '../lib/recurringEngine';
 import type { RootStackParamList } from '../navigation/types';
@@ -39,7 +40,7 @@ export default function RecurringTransactionsScreen({ navigation }: Props) {
   const [amountRupees, setAmountRupees] = useState('');
   const [categoryId, setCategoryId] = useState<number | null>(null);
   const [frequency, setFrequency] = useState<RecurringFrequency>('monthly');
-  const [nextDueDate, setNextDueDate] = useState(() => new Date().toISOString().split('T')[0]);
+  const [nextDueDate, setNextDueDate] = useState(todayISO);
   const [description, setDescription] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
@@ -58,7 +59,7 @@ export default function RecurringTransactionsScreen({ navigation }: Props) {
     setAmountRupees('');
     setCategoryId(categoriesForType[0]?.id ?? null);
     setFrequency('monthly');
-    setNextDueDate(new Date().toISOString().split('T')[0]);
+    setNextDueDate(todayISO());
     setDescription('');
     setErrorMessage(null);
     setShowAddModal(true);
