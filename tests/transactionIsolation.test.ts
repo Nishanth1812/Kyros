@@ -231,7 +231,7 @@ describe('transaction isolation through real storages', () => {
     } finally { close(); }
   });
   test('category reassignment checks its target inside the transaction', async () => {
-    const { db: sqlite, close } = createBunSqliteAdapter(':memory:');
+    const { rawDb: sqlite, close } = createBunSqliteAdapter(':memory:');
     let reached!: () => void;
     const readReached = new Promise<void>((resolve) => { reached = resolve; });
     let release!: () => void;
@@ -271,7 +271,7 @@ describe('transaction isolation through real storages', () => {
     } finally { close(); }
   });
   test('sync delta reads one snapshot when a category changes mid-export', async () => {
-    const { db: sqlite, close } = createBunSqliteAdapter(':memory:');
+    const { rawDb: sqlite, close } = createBunSqliteAdapter(':memory:');
     let reached!: () => void;
     const readReached = new Promise<void>((resolve) => { reached = resolve; });
     let release!: () => void;
