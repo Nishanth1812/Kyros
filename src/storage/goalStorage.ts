@@ -122,80 +122,85 @@ export function createGoalStorage(db: SQLiteDatabaseLike): GoalStorage {
     async updateGoal(id: number, input: Partial<NewGoalInput>): Promise<FinancialGoal> {
       await ensureInitialized();
 
-      const existing = await db.getFirstAsync<GoalRow>(
-        `SELECT id, title, target_amount_minor, current_saved_minor, target_date, status, created_at, updated_at
-         FROM financial_goals WHERE id = ?;`,
-        id
-      );
-      if (!existing) {
-        throw new Error(`Financial goal ${id} not found.`);
-      }
-
-      let title = existing.title;
-      if (input.title !== undefined) {
-        title = String(input.title).trim();
-        if (!title || title.length > 60) {
-          throw new Error('Goal title must be non-empty and up to 60 characters.');
+      // A partial edit reads the whole row before writing it back. Keep the
+      // read and the write in one transaction so a concurrent contribution to
+      // current_saved_minor cannot be overwritten by this stale copy.
+      return withAtomicTransaction(db, async (tx) => {
+        const existing = await tx.getFirstAsync<GoalRow>(
+          `SELECT id, title, target_amount_minor, current_saved_minor, target_date, status, created_at, updated_at
+           FROM financial_goals WHERE id = ?;`,
+          id
+        );
+        if (!existing) {
+          throw new Error(`Financial goal ${id} not found.`);
         }
-      }
 
-      let targetAmountMinor = existing.target_amount_minor;
-      if (input.targetAmountMinor !== undefined) {
-        targetAmountMinor = Number(input.targetAmountMinor);
-        if (!Number.isSafeInteger(targetAmountMinor) || targetAmountMinor <= 0) {
-          throw new Error('Target amount must be a positive integer in minor units (paise).');
+        let title = existing.title;
+        if (input.title !== undefined) {
+          title = String(input.title).trim();
+          if (!title || title.length > 60) {
+            throw new Error('Goal title must be non-empty and up to 60 characters.');
+          }
         }
-      }
 
-      let currentSavedMinor = existing.current_saved_minor;
-      if (input.currentSavedMinor !== undefined) {
-        currentSavedMinor = Number(input.currentSavedMinor);
-        if (!Number.isSafeInteger(currentSavedMinor) || currentSavedMinor < 0) {
-          throw new Error('Current saved amount must be a non-negative integer in minor units (paise).');
+        let targetAmountMinor = existing.target_amount_minor;
+        if (input.targetAmountMinor !== undefined) {
+          targetAmountMinor = Number(input.targetAmountMinor);
+          if (!Number.isSafeInteger(targetAmountMinor) || targetAmountMinor <= 0) {
+            throw new Error('Target amount must be a positive integer in minor units (paise).');
+          }
         }
-      }
 
-      let targetDate = existing.target_date;
-      if (input.targetDate !== undefined) {
-        targetDate = input.targetDate ? String(input.targetDate).trim() : null;
-        if (targetDate && !isValidCalendarDate(targetDate)) {
-          throw new Error(`Invalid target date format: ${targetDate}`);
+        let currentSavedMinor = existing.current_saved_minor;
+        if (input.currentSavedMinor !== undefined) {
+          currentSavedMinor = Number(input.currentSavedMinor);
+          if (!Number.isSafeInteger(currentSavedMinor) || currentSavedMinor < 0) {
+            throw new Error('Current saved amount must be a non-negative integer in minor units (paise).');
+          }
         }
-      }
 
-      let status = existing.status;
-      if (input.status !== undefined) {
-        status = input.status;
-      } else if (currentSavedMinor >= targetAmountMinor) {
-        status = 'completed';
-      } else if (status === 'completed' && currentSavedMinor < targetAmountMinor) {
-        status = 'active';
-      }
+        let targetDate = existing.target_date;
+        if (input.targetDate !== undefined) {
+          targetDate = input.targetDate ? String(input.targetDate).trim() : null;
+          if (targetDate && !isValidCalendarDate(targetDate)) {
+            throw new Error(`Invalid target date format: ${targetDate}`);
+          }
+        }
 
-      const now = Date.now();
-      await db.runAsync(
-        `UPDATE financial_goals
-         SET title = ?, target_amount_minor = ?, current_saved_minor = ?, target_date = ?, status = ?, updated_at = ?
-         WHERE id = ?;`,
-        title,
-        targetAmountMinor,
-        currentSavedMinor,
-        targetDate,
-        status,
-        now,
-        id
-      );
+        let status = existing.status;
+        if (input.status !== undefined) {
+          status = input.status;
+        } else if (currentSavedMinor >= targetAmountMinor) {
+          status = 'completed';
+        } else if (status === 'completed' && currentSavedMinor < targetAmountMinor) {
+          status = 'active';
+        }
 
-      return {
-        id,
-        title,
-        targetAmountMinor,
-        currentSavedMinor,
-        targetDate,
-        status,
-        createdAt: existing.created_at,
-        updatedAt: now,
-      };
+        const now = Date.now();
+        await tx.runAsync(
+          `UPDATE financial_goals
+           SET title = ?, target_amount_minor = ?, current_saved_minor = ?, target_date = ?, status = ?, updated_at = ?
+           WHERE id = ?;`,
+          title,
+          targetAmountMinor,
+          currentSavedMinor,
+          targetDate,
+          status,
+          now,
+          id
+        );
+
+        return {
+          id,
+          title,
+          targetAmountMinor,
+          currentSavedMinor,
+          targetDate,
+          status,
+          createdAt: existing.created_at,
+          updatedAt: now,
+        };
+      });
     },
 
     async deleteGoal(id: number): Promise<void> {
@@ -228,43 +233,48 @@ export function createGoalStorage(db: SQLiteDatabaseLike): GoalStorage {
         throw new Error('Contribution must be an integer number of paise.');
       }
 
-      const now = Date.now();
-      const result = await db.runAsync(
-        `UPDATE financial_goals
-         SET current_saved_minor = MAX(0, current_saved_minor + ?),
-             status = CASE
-               WHEN MAX(0, current_saved_minor + ?) >= target_amount_minor THEN 'completed'
-               WHEN status = 'completed' THEN 'active'
-               ELSE status
-             END,
-             updated_at = ?
-         WHERE id = ?
-           AND (? <= 0 OR current_saved_minor <= 9007199254740991 - ?);`,
-        deltaMinor,
-        deltaMinor,
-        now,
-        id,
-        deltaMinor,
-        deltaMinor
-      );
+      // The increment is a single atomic statement, but the follow-up read
+      // must observe that same increment rather than an edit interleaved
+      // between the UPDATE and the SELECT.
+      return withAtomicTransaction(db, async (tx) => {
+        const now = Date.now();
+        const result = await tx.runAsync(
+          `UPDATE financial_goals
+           SET current_saved_minor = MAX(0, current_saved_minor + ?),
+               status = CASE
+                 WHEN MAX(0, current_saved_minor + ?) >= target_amount_minor THEN 'completed'
+                 WHEN status = 'completed' THEN 'active'
+                 ELSE status
+               END,
+               updated_at = ?
+           WHERE id = ?
+             AND (? <= 0 OR current_saved_minor <= 9007199254740991 - ?);`,
+          deltaMinor,
+          deltaMinor,
+          now,
+          id,
+          deltaMinor,
+          deltaMinor
+        );
 
-      if (result.changes === 0) {
-        const existing = await db.getFirstAsync<GoalRow>(
+        if (result.changes === 0) {
+          const existing = await tx.getFirstAsync<GoalRow>(
+            `SELECT id, title, target_amount_minor, current_saved_minor, target_date, status, created_at, updated_at
+             FROM financial_goals WHERE id = ?;`,
+            id
+          );
+          if (!existing) throw new Error(`Financial goal ${id} not found.`);
+          throw new RangeError('Contribution would exceed the safe integer range for paise.');
+        }
+
+        const updated = await tx.getFirstAsync<GoalRow>(
           `SELECT id, title, target_amount_minor, current_saved_minor, target_date, status, created_at, updated_at
            FROM financial_goals WHERE id = ?;`,
           id
         );
-        if (!existing) throw new Error(`Financial goal ${id} not found.`);
-        throw new RangeError('Contribution would exceed the safe integer range for paise.');
-      }
-
-      const updated = await db.getFirstAsync<GoalRow>(
-        `SELECT id, title, target_amount_minor, current_saved_minor, target_date, status, created_at, updated_at
-         FROM financial_goals WHERE id = ?;`,
-        id
-      );
-      if (!updated) throw new Error(`Financial goal ${id} not found.`);
-      return rowToGoal(updated);
+        if (!updated) throw new Error(`Financial goal ${id} not found.`);
+        return rowToGoal(updated);
+      });
     },
   };
 }

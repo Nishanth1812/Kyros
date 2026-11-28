@@ -1,4 +1,5 @@
 import { initializeSchema } from './schema';
+import { withAtomicTransaction } from './transaction';
 import type { SQLiteDatabaseLike } from './types';
 
 export interface SettingsStorage {
@@ -54,24 +55,28 @@ export function createSettingsStorage(db: SQLiteDatabaseLike): SettingsStorage {
     async setSetting(key: string, value: string): Promise<void> {
       await ensureInitialized();
       // Select-then-write avoids UPSERT syntax, which Android 7's bundled
-      // SQLite does not support. The primary key still guarantees one row.
-      const existing = await db.getFirstAsync<{ key: string }>(
-        'SELECT key FROM app_settings WHERE key = ?;',
-        key
-      );
-      if (existing) {
-        await db.runAsync(
-          'UPDATE app_settings SET value = ? WHERE key = ?;',
-          value,
+      // SQLite does not support. The check and the write must share a
+      // transaction so two concurrent first-time writes cannot both try to
+      // insert the same primary key.
+      await withAtomicTransaction(db, async (tx) => {
+        const existing = await tx.getFirstAsync<{ key: string }>(
+          'SELECT key FROM app_settings WHERE key = ?;',
           key
         );
-        return;
-      }
-      await db.runAsync(
-        'INSERT INTO app_settings (key, value) VALUES (?, ?);',
-        key,
-        value
-      );
+        if (existing) {
+          await tx.runAsync(
+            'UPDATE app_settings SET value = ? WHERE key = ?;',
+            value,
+            key
+          );
+          return;
+        }
+        await tx.runAsync(
+          'INSERT INTO app_settings (key, value) VALUES (?, ?);',
+          key,
+          value
+        );
+      });
     },
   };
 }

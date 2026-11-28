@@ -92,108 +92,124 @@ export function createCategoryStorage(db: SQLiteDatabaseLike): CategoryStorage {
       await ensureInitialized();
       const { type, name } = assertValidCategoryInput(input);
 
-      const duplicate = await db.getFirstAsync<{ id: number }>(
-        `SELECT id FROM categories WHERE type = ? AND name = ? COLLATE NOCASE LIMIT 1;`,
-        type,
-        name
-      );
-      if (duplicate) {
-        throw new CategoryValidationError([
-          {
-            field: 'name',
-            message: 'A category with this name already exists for this type.',
-          },
-        ]);
-      }
+      // The duplicate check and the insert must share one transaction; two
+      // concurrent creates otherwise both pass the check and one fails with a
+      // raw constraint error instead of the validation error callers expect.
+      return withAtomicTransaction(db, async (tx) => {
+        const duplicate = await tx.getFirstAsync<{ id: number }>(
+          `SELECT id FROM categories WHERE type = ? AND name = ? COLLATE NOCASE LIMIT 1;`,
+          type,
+          name
+        );
+        if (duplicate) {
+          throw new CategoryValidationError([
+            {
+              field: 'name',
+              message: 'A category with this name already exists for this type.',
+            },
+          ]);
+        }
 
-      const now = Date.now();
-      const result = await db.runAsync(
-        `INSERT INTO categories (type, name, is_builtin, is_archived, updated_at) VALUES (?, ?, 0, 0, ?);`,
-        type,
-        name,
-        now
-      );
-      return { id: result.lastInsertRowId, type, name, isBuiltin: false, isArchived: false, updatedAt: now };
+        const now = Date.now();
+        const result = await tx.runAsync(
+          `INSERT INTO categories (type, name, is_builtin, is_archived, updated_at) VALUES (?, ?, 0, 0, ?);`,
+          type,
+          name,
+          now
+        );
+        return { id: result.lastInsertRowId, type, name, isBuiltin: false, isArchived: false, updatedAt: now };
+      });
     },
 
     async renameCategory(id: number, newName: string): Promise<Category> {
       await ensureInitialized();
 
-      const existing = await db.getFirstAsync<CategoryRow>(
-        `SELECT id, type, name, is_builtin, is_archived, updated_at FROM categories WHERE id = ?;`,
-        id
-      );
-      if (!existing) {
-        throw new Error(`Category ${id} not found.`);
-      }
+      // Keep the row snapshot, the duplicate check, and the write in one
+      // transaction. Otherwise a concurrent create can add the target name
+      // between check and write, and the returned snapshot can describe a
+      // combination (new name, old archive flag) that was never committed.
+      return withAtomicTransaction(db, async (tx) => {
+        const existing = await tx.getFirstAsync<CategoryRow>(
+          `SELECT id, type, name, is_builtin, is_archived, updated_at FROM categories WHERE id = ?;`,
+          id
+        );
+        if (!existing) {
+          throw new Error(`Category ${id} not found.`);
+        }
 
-      const { name: validatedName } = assertValidCategoryInput({ type: existing.type, name: newName });
+        const { name: validatedName } = assertValidCategoryInput({ type: existing.type, name: newName });
 
-      const duplicate = await db.getFirstAsync<{ id: number }>(
-        `SELECT id FROM categories WHERE type = ? AND name = ? COLLATE NOCASE AND id != ? LIMIT 1;`,
-        existing.type,
-        validatedName,
-        id
-      );
-      if (duplicate) {
-        throw new CategoryValidationError([
-          {
-            field: 'name',
-            message: 'A category with this name already exists for this type.',
-          },
-        ]);
-      }
+        const duplicate = await tx.getFirstAsync<{ id: number }>(
+          `SELECT id FROM categories WHERE type = ? AND name = ? COLLATE NOCASE AND id != ? LIMIT 1;`,
+          existing.type,
+          validatedName,
+          id
+        );
+        if (duplicate) {
+          throw new CategoryValidationError([
+            {
+              field: 'name',
+              message: 'A category with this name already exists for this type.',
+            },
+          ]);
+        }
 
-      const now = Date.now();
-      await db.runAsync(
-        `UPDATE categories SET name = ?, updated_at = ? WHERE id = ?;`,
-        validatedName,
-        now,
-        id
-      );
+        const now = Date.now();
+        await tx.runAsync(
+          `UPDATE categories SET name = ?, updated_at = ? WHERE id = ?;`,
+          validatedName,
+          now,
+          id
+        );
 
-      return {
-        id,
-        type: existing.type,
-        name: validatedName,
-        isBuiltin: existing.is_builtin === 1,
-        isArchived: existing.is_archived === 1,
-        updatedAt: now,
-      };
+        return {
+          id,
+          type: existing.type,
+          name: validatedName,
+          isBuiltin: existing.is_builtin === 1,
+          isArchived: existing.is_archived === 1,
+          updatedAt: now,
+        };
+      });
     },
 
     async archiveCategory(id: number, isArchived: boolean): Promise<Category> {
       await ensureInitialized();
 
-      const existing = await db.getFirstAsync<CategoryRow>(
-        `SELECT id, type, name, is_builtin, is_archived, updated_at FROM categories WHERE id = ?;`,
-        id
-      );
-      if (!existing) {
-        throw new Error(`Category ${id} not found.`);
-      }
-      if (existing.is_builtin === 1 && isArchived) {
-        throw new CategoryValidationError([
-          { field: 'name', message: 'Built-in categories cannot be archived.' },
-        ]);
-      }
+      // Keep the built-in check, the row snapshot, and the flag update in one
+      // transaction so the returned category reflects the row as it was when
+      // is_archived changed, not a mixture of two concurrent writes.
+      return withAtomicTransaction(db, async (tx) => {
+        const existing = await tx.getFirstAsync<CategoryRow>(
+          `SELECT id, type, name, is_builtin, is_archived, updated_at FROM categories WHERE id = ?;`,
+          id
+        );
+        if (!existing) {
+          throw new Error(`Category ${id} not found.`);
+        }
+        if (existing.is_builtin === 1 && isArchived) {
+          throw new CategoryValidationError([
+            { field: 'name', message: 'Built-in categories cannot be archived.' },
+          ]);
+        }
 
-      const now = Date.now();
-      await db.runAsync(
-        `UPDATE categories SET is_archived = ?, updated_at = ? WHERE id = ?;`,
-        isArchived ? 1 : 0,
-        now,
-        id
-      );
+        const now = Date.now();
+        await tx.runAsync(
+          `UPDATE categories SET is_archived = ?, updated_at = ? WHERE id = ?;`,
+          isArchived ? 1 : 0,
+          now,
+          id
+        );
 
-      return {
-        id,
-        type: existing.type,
-        name: existing.name,
-        isBuiltin: existing.is_builtin === 1,
-        isArchived,
-        updatedAt: now,
-      };
+        return {
+          id,
+          type: existing.type,
+          name: existing.name,
+          isBuiltin: existing.is_builtin === 1,
+          isArchived,
+          updatedAt: now,
+        };
+      });
     },
 
     async deleteCategoryWithReassignment(

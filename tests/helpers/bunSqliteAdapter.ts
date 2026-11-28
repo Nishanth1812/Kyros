@@ -24,6 +24,13 @@ export function createBunSqliteAdapter(
 } {
   const raw = new Database(filename, { create: true });
 
+  // Production wraps the connection in createSerializedDatabase, so a
+  // transaction owns the connection for its whole BEGIN/COMMIT window. Mirror
+  // that here: overlapping withTransactionAsync calls queue instead of opening
+  // nested transactions (which bun:sqlite rejects with "transaction within a
+  // transaction").
+  let tail: Promise<void> = Promise.resolve();
+
   const db: SQLiteDatabaseLike = {
     async execAsync(source: string): Promise<void> {
       raw.exec(source);
@@ -50,24 +57,33 @@ export function createBunSqliteAdapter(
       return row ?? null;
     },
 
-    async withTransactionAsync(task: (tx: SQLiteDatabaseLike) => Promise<void>): Promise<void> {
+    withTransactionAsync(task: (tx: SQLiteDatabaseLike) => Promise<void>): Promise<void> {
       // bun:sqlite transactions are synchronous; execute task steps sequentially.
-      // The test adapter doubles as its own transaction handle.
-      raw.exec('BEGIN;');
-      try {
-        await task(db);
-        if (options.failBeforeCommit) {
-          throw options.failBeforeCommit;
-        }
-        raw.exec('COMMIT;');
-      } catch (err) {
+      // The test adapter doubles as its own transaction handle, and the gate
+      // keeps a second caller from starting a transaction inside this one.
+      const run = async () => {
+        raw.exec('BEGIN;');
         try {
-          raw.exec('ROLLBACK;');
-        } catch {
-          // ignore
+          await task(db);
+          if (options.failBeforeCommit) {
+            throw options.failBeforeCommit;
+          }
+          raw.exec('COMMIT;');
+        } catch (err) {
+          try {
+            raw.exec('ROLLBACK;');
+          } catch {
+            // ignore
+          }
+          throw err;
         }
-        throw err;
-      }
+      };
+      const result = tail.then(run);
+      tail = result.then(
+        () => undefined,
+        () => undefined
+      );
+      return result;
     },
   };
 
