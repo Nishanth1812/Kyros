@@ -164,8 +164,9 @@ export default function HistoryScreen() {
             void (async () => {
               setActionError(null);
               try {
+                // The context reloads after a successful delete, so this screen
+                // does not need a second refresh here.
                 await deleteTransaction(transaction.id);
-                await refresh();
               } catch (cause) {
                 setActionError(toMessage(cause));
               }
@@ -178,8 +179,8 @@ export default function HistoryScreen() {
 
   const handleEditSubmit = async (input: NewTransactionInput) => {
     if (!editing) return;
+    // updateTransaction already reloads the context lists.
     await updateTransaction(editing.id, input);
-    await refresh();
   };
 
   const clearFilters = () => setFilters({});
@@ -359,7 +360,7 @@ export default function HistoryScreen() {
 
       <EditTransactionModal
         transaction={editing}
-        categories={categories}
+        categories={categories.filter((category) => !category.isArchived || category.id === editing?.categoryId)}
         onClose={() => setEditing(null)}
         onSubmit={(input) => handleEditSubmit(input)}
         onCreateCategory={addCategory}
