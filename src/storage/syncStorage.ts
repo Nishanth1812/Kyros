@@ -21,37 +21,7 @@ const TOMBSTONE_ENTITY_TYPES: ReadonlyArray<TombstoneEntityType> = [
   'goal',
 ];
 
-/**
- * Run `task` inside a single SQLite transaction so a failure leaves no partial
- * writes. Mirrors the fallback used by the other storages for the native
- * module, which does not expose `withTransactionAsync`.
- */
-export async function withAtomicTransaction<T>(
-  db: SQLiteDatabaseLike,
-  task: () => Promise<T>
-): Promise<T> {
-  if (typeof db.withTransactionAsync === 'function') {
-    let result!: T;
-    await db.withTransactionAsync(async () => {
-      result = await task();
-    });
-    return result;
-  }
-
-  await db.execAsync('BEGIN;');
-  try {
-    const result = await task();
-    await db.execAsync('COMMIT;');
-    return result;
-  } catch (err) {
-    try {
-      await db.execAsync('ROLLBACK;');
-    } catch {
-      // ignore rollback errors
-    }
-    throw err;
-  }
-}
+export { withAtomicTransaction } from './transaction';
 
 export function isTombstoneEntityType(value: unknown): value is TombstoneEntityType {
   return typeof value === 'string' && TOMBSTONE_ENTITY_TYPES.includes(value as TombstoneEntityType);
@@ -193,18 +163,25 @@ function rowToRecurring(row: RecurringRow): RecurringTransaction {
 }
 
 function rowToTombstone(row: TombstoneRow): TombstoneRecord {
+  if (!isTombstoneEntityType(row.entity_type)) {
+    throw new Error(`Unknown tombstone entity type: ${String(row.entity_type)}`);
+  }
   return {
     id: row.id,
-    entityType: (isTombstoneEntityType(row.entity_type)
-      ? row.entity_type
-      : 'transaction') as TombstoneEntityType,
+    entityType: row.entity_type,
     entityId: row.entity_id,
     deletedAt: row.deleted_at,
   };
 }
 
-export function createSyncStorage(db: SQLiteDatabaseLike): SyncStorage {
-  let initialized = false;
+export function createSyncStorage(
+  db: SQLiteDatabaseLike,
+  options: { initialized?: boolean } = {}
+): SyncStorage {
+  // A transaction-scoped handle belongs to a connection whose schema is
+  // already initialized; re-running migrations inside a transaction would
+  // nest a second BEGIN.
+  let initialized = options.initialized === true;
   let initPromise: Promise<void> | null = null;
 
   async function ensureInitialized(): Promise<void> {

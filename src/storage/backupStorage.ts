@@ -1,6 +1,7 @@
 import packageJson from '../../package.json';
 import { validateBackupPayload } from './backupValidation';
 import { BUILTIN_CATEGORIES } from './schema';
+import { withAtomicTransaction } from './transaction';
 import {
   BackupBudgetV2,
   BackupCategoryV2,
@@ -82,102 +83,104 @@ export async function exportBackupData(
   db: SQLiteDatabaseLike,
   appVersion: string = packageJson.version
 ): Promise<KyrosBackupV2> {
-  const categoryRows = await db.getAllAsync<CategoryRow>(
-    'SELECT id, type, name, is_builtin, is_archived, updated_at FROM categories ORDER BY id ASC;'
-  );
-  const categories: BackupCategoryV2[] = categoryRows.map((r) => ({
-    id: r.id,
-    type: r.type,
-    name: r.name,
-    isBuiltin: r.is_builtin === 1,
-    isArchived: r.is_archived === 1,
-    updatedAt: effectiveTimestamp(r.updated_at, 0),
-  }));
+  return withAtomicTransaction(db, async (db) => {
+    const categoryRows = await db.getAllAsync<CategoryRow>(
+      'SELECT id, type, name, is_builtin, is_archived, updated_at FROM categories ORDER BY id ASC;'
+    );
+    const categories: BackupCategoryV2[] = categoryRows.map((r) => ({
+      id: r.id,
+      type: r.type,
+      name: r.name,
+      isBuiltin: r.is_builtin === 1,
+      isArchived: r.is_archived === 1,
+      updatedAt: effectiveTimestamp(r.updated_at, 0),
+    }));
 
-  const transactionRows = await db.getAllAsync<TransactionRow>(
-    `SELECT id, type, amount_minor, date, description, created_at, category_id, updated_at
-     FROM transactions ORDER BY id ASC;`
-  );
-  const transactions: BackupTransactionV2[] = transactionRows.map((r) => ({
-    id: r.id,
-    type: r.type,
-    amountMinor: r.amount_minor,
-    date: r.date,
-    description: r.description,
-    createdAt: r.created_at,
-    categoryId: r.category_id,
-    updatedAt: effectiveTimestamp(r.updated_at, r.created_at),
-  }));
+    const transactionRows = await db.getAllAsync<TransactionRow>(
+      `SELECT id, type, amount_minor, date, description, created_at, category_id, updated_at
+       FROM transactions ORDER BY id ASC;`
+    );
+    const transactions: BackupTransactionV2[] = transactionRows.map((r) => ({
+      id: r.id,
+      type: r.type,
+      amountMinor: r.amount_minor,
+      date: r.date,
+      description: r.description,
+      createdAt: r.created_at,
+      categoryId: r.category_id,
+      updatedAt: effectiveTimestamp(r.updated_at, r.created_at),
+    }));
 
-  const budgetRows = await db.getAllAsync<BudgetRow>(
-    'SELECT id, category_id, amount_minor, updated_at FROM budgets ORDER BY id ASC;'
-  );
-  const budgets: BackupBudgetV2[] = budgetRows.map((r) => ({
-    id: r.id,
-    categoryId: r.category_id,
-    amountMinor: r.amount_minor,
-    updatedAt: effectiveTimestamp(r.updated_at, 0),
-  }));
+    const budgetRows = await db.getAllAsync<BudgetRow>(
+      'SELECT id, category_id, amount_minor, updated_at FROM budgets ORDER BY id ASC;'
+    );
+    const budgets: BackupBudgetV2[] = budgetRows.map((r) => ({
+      id: r.id,
+      categoryId: r.category_id,
+      amountMinor: r.amount_minor,
+      updatedAt: effectiveTimestamp(r.updated_at, 0),
+    }));
 
-  const recurringRows = await db.getAllAsync<RecurringRow>(
-    `SELECT id, amount_minor, type, category_id, description, frequency, next_due_date,
-            is_active, created_at, updated_at
-     FROM recurring_transactions ORDER BY id ASC;`
-  );
-  const recurring: BackupRecurring[] = recurringRows.map((r) => ({
-    id: r.id,
-    amountMinor: r.amount_minor,
-    type: r.type,
-    categoryId: r.category_id,
-    description: r.description,
-    frequency: r.frequency,
-    nextDueDate: r.next_due_date,
-    isActive: r.is_active === 1,
-    createdAt: r.created_at,
-    updatedAt: r.updated_at,
-  }));
+    const recurringRows = await db.getAllAsync<RecurringRow>(
+      `SELECT id, amount_minor, type, category_id, description, frequency, next_due_date,
+              is_active, created_at, updated_at
+       FROM recurring_transactions ORDER BY id ASC;`
+    );
+    const recurring: BackupRecurring[] = recurringRows.map((r) => ({
+      id: r.id,
+      amountMinor: r.amount_minor,
+      type: r.type,
+      categoryId: r.category_id,
+      description: r.description,
+      frequency: r.frequency,
+      nextDueDate: r.next_due_date,
+      isActive: r.is_active === 1,
+      createdAt: r.created_at,
+      updatedAt: r.updated_at,
+    }));
 
-  const goalRows = await db.getAllAsync<GoalRow>(
-    `SELECT id, title, target_amount_minor, current_saved_minor, target_date, status,
-            created_at, updated_at
-     FROM financial_goals ORDER BY id ASC;`
-  );
-  const goals: BackupGoal[] = goalRows.map((r) => ({
-    id: r.id,
-    title: r.title,
-    targetAmountMinor: r.target_amount_minor,
-    currentSavedMinor: r.current_saved_minor,
-    targetDate: r.target_date,
-    status: r.status,
-    createdAt: r.created_at,
-    updatedAt: r.updated_at,
-  }));
+    const goalRows = await db.getAllAsync<GoalRow>(
+      `SELECT id, title, target_amount_minor, current_saved_minor, target_date, status,
+              created_at, updated_at
+       FROM financial_goals ORDER BY id ASC;`
+    );
+    const goals: BackupGoal[] = goalRows.map((r) => ({
+      id: r.id,
+      title: r.title,
+      targetAmountMinor: r.target_amount_minor,
+      currentSavedMinor: r.current_saved_minor,
+      targetDate: r.target_date,
+      status: r.status,
+      createdAt: r.created_at,
+      updatedAt: r.updated_at,
+    }));
 
-  const tombstoneRows = await db.getAllAsync<TombstoneRow>(
-    'SELECT id, entity_type, entity_id, deleted_at FROM deleted_tombstones ORDER BY id ASC;'
-  );
-  const tombstones: BackupTombstone[] = tombstoneRows.map((r) => ({
-    id: r.id,
-    entityType: r.entity_type,
-    entityId: r.entity_id,
-    deletedAt: r.deleted_at,
-  }));
+    const tombstoneRows = await db.getAllAsync<TombstoneRow>(
+      'SELECT id, entity_type, entity_id, deleted_at FROM deleted_tombstones ORDER BY id ASC;'
+    );
+    const tombstones: BackupTombstone[] = tombstoneRows.map((r) => ({
+      id: r.id,
+      entityType: r.entity_type,
+      entityId: r.entity_id,
+      deletedAt: r.deleted_at,
+    }));
 
-  return {
-    meta: {
-      version: 2,
-      appVersion,
-      exportedAt: new Date().toISOString(),
-    },
-    data: {
-      categories,
-      transactions,
-      budgets,
-      recurring,
-      goals,
-      tombstones,
-    },
-  };
+    return {
+      meta: {
+        version: 2,
+        appVersion,
+        exportedAt: new Date().toISOString(),
+      },
+      data: {
+        categories,
+        transactions,
+        budgets,
+        recurring,
+        goals,
+        tombstones,
+      },
+    };
+  });
 }
 
 /**
@@ -192,18 +195,18 @@ export async function restoreBackupData(
   const { categories, transactions, budgets, recurring, goals, tombstones } = validated.data;
   const now = Date.now();
 
-  const performRestore = async () => {
+  const performRestore = async (tx: SQLiteDatabaseLike) => {
     // Delete in dependent order so foreign keys stay valid.
-    await db.execAsync('DELETE FROM deleted_tombstones;');
-    await db.execAsync('DELETE FROM budgets;');
-    await db.execAsync('DELETE FROM transactions;');
-    await db.execAsync('DELETE FROM recurring_transactions;');
-    await db.execAsync('DELETE FROM financial_goals;');
-    await db.execAsync('DELETE FROM categories;');
+    await tx.execAsync('DELETE FROM deleted_tombstones;');
+    await tx.execAsync('DELETE FROM budgets;');
+    await tx.execAsync('DELETE FROM transactions;');
+    await tx.execAsync('DELETE FROM recurring_transactions;');
+    await tx.execAsync('DELETE FROM financial_goals;');
+    await tx.execAsync('DELETE FROM categories;');
 
     // Insert categories with original IDs to maintain integrity.
     for (const cat of categories) {
-      await db.runAsync(
+      await tx.runAsync(
         `INSERT INTO categories (id, type, name, is_builtin, is_archived, updated_at)
          VALUES (?, ?, ?, ?, ?, ?);`,
         cat.id,
@@ -215,24 +218,24 @@ export async function restoreBackupData(
       );
     }
 
-    for (const tx of transactions) {
-      await db.runAsync(
+    for (const record of transactions) {
+      await tx.runAsync(
         `INSERT INTO transactions
            (id, type, amount_minor, date, description, created_at, category_id, updated_at)
          VALUES (?, ?, ?, ?, ?, ?, ?, ?);`,
-        tx.id,
-        tx.type,
-        tx.amountMinor,
-        tx.date,
-        tx.description,
-        tx.createdAt,
-        tx.categoryId,
-        tx.updatedAt
+        record.id,
+        record.type,
+        record.amountMinor,
+        record.date,
+        record.description,
+        record.createdAt,
+        record.categoryId,
+        record.updatedAt
       );
     }
 
     for (const b of budgets) {
-      await db.runAsync(
+      await tx.runAsync(
         'INSERT INTO budgets (id, category_id, amount_minor, updated_at) VALUES (?, ?, ?, ?);',
         b.id,
         b.categoryId,
@@ -242,7 +245,7 @@ export async function restoreBackupData(
     }
 
     for (const rec of recurring) {
-      await db.runAsync(
+      await tx.runAsync(
         `INSERT INTO recurring_transactions
            (id, amount_minor, type, category_id, description, frequency, next_due_date,
             is_active, created_at, updated_at)
@@ -261,7 +264,7 @@ export async function restoreBackupData(
     }
 
     for (const goal of goals) {
-      await db.runAsync(
+      await tx.runAsync(
         `INSERT INTO financial_goals
            (id, title, target_amount_minor, current_saved_minor, target_date, status,
             created_at, updated_at)
@@ -278,7 +281,7 @@ export async function restoreBackupData(
     }
 
     for (const tombstone of tombstones) {
-      await db.runAsync(
+      await tx.runAsync(
         'INSERT INTO deleted_tombstones (id, entity_type, entity_id, deleted_at) VALUES (?, ?, ?, ?);',
         tombstone.id,
         tombstone.entityType,
@@ -291,7 +294,7 @@ export async function restoreBackupData(
     const originalBackup = typeof rawBackup === 'string' ? JSON.parse(rawBackup) : rawBackup;
     if ((originalBackup as { meta: { version: number } }).meta.version === 1) {
       for (const { type, name } of BUILTIN_CATEGORIES) {
-        await db.runAsync(
+        await tx.runAsync(
           `INSERT INTO categories (type, name, is_builtin, is_archived, updated_at)
          SELECT ?, ?, 1, 0, ?
          WHERE NOT EXISTS (
@@ -307,22 +310,7 @@ export async function restoreBackupData(
     }
   };
 
-  if (typeof db.withTransactionAsync === 'function') {
-    await db.withTransactionAsync(performRestore);
-  } else {
-    await db.execAsync('BEGIN;');
-    try {
-      await performRestore();
-      await db.execAsync('COMMIT;');
-    } catch (err) {
-      try {
-        await db.execAsync('ROLLBACK;');
-      } catch {
-        // ignore rollback errors
-      }
-      throw err;
-    }
-  }
+  await withAtomicTransaction(db, (tx) => performRestore(tx));
 
   return {
     categoriesCount: categories.length,

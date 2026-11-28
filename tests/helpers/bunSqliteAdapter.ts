@@ -50,11 +50,12 @@ export function createBunSqliteAdapter(
       return row ?? null;
     },
 
-    async withTransactionAsync(task: () => Promise<void>): Promise<void> {
+    async withTransactionAsync(task: (tx: SQLiteDatabaseLike) => Promise<void>): Promise<void> {
       // bun:sqlite transactions are synchronous; execute task steps sequentially.
+      // The test adapter doubles as its own transaction handle.
       raw.exec('BEGIN;');
       try {
-        await task();
+        await task(db);
         if (options.failBeforeCommit) {
           throw options.failBeforeCommit;
         }

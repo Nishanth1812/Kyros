@@ -1,6 +1,7 @@
 import { calculateNextDueDate } from '../lib/recurringEngine';
 import { isValidCalendarDate } from './validation';
 import { initializeSchema } from './schema';
+import { withAtomicTransaction } from './transaction';
 import {
   NewRecurringInput,
   RecurringFrequency,
@@ -233,34 +234,19 @@ export function createRecurringStorage(db: SQLiteDatabaseLike): RecurringStorage
         throw new Error('Recurring transaction ID must be a positive safe integer.');
       }
 
-      const executeDelete = async () => {
-        const deleted = await db.runAsync(`DELETE FROM recurring_transactions WHERE id = ?;`, id);
+      const executeDelete = async (tx: SQLiteDatabaseLike) => {
+        const deleted = await tx.runAsync(`DELETE FROM recurring_transactions WHERE id = ?;`, id);
         // A marker must describe a real deletion; an unknown id is a no-op.
         if (deleted.changes === 0) return;
         const now = Date.now();
-        await db.runAsync(
+        await tx.runAsync(
           `INSERT INTO deleted_tombstones (entity_type, entity_id, deleted_at) VALUES ('recurring', ?, ?);`,
           id,
           now
         );
       };
 
-      if (typeof db.withTransactionAsync === 'function') {
-        await db.withTransactionAsync(executeDelete);
-      } else {
-        await db.execAsync('BEGIN;');
-        try {
-          await executeDelete();
-          await db.execAsync('COMMIT;');
-        } catch (err) {
-          try {
-            await db.execAsync('ROLLBACK;');
-          } catch {
-            // ignore
-          }
-          throw err;
-        }
-      }
+      await withAtomicTransaction(db, (tx) => executeDelete(tx));
     },
 
     async toggleRecurringActive(id: number, isActive: boolean): Promise<RecurringTransaction> {
@@ -273,24 +259,19 @@ export function createRecurringStorage(db: SQLiteDatabaseLike): RecurringStorage
     ): Promise<{ transaction: Transaction; nextDueDate: string }> {
       await ensureInitialized();
 
-      const schedule = await db.getFirstAsync<RecurringRow>(
-        `SELECT id, amount_minor, type, category_id, description, frequency, next_due_date, is_active, created_at, updated_at
-         FROM recurring_transactions WHERE id = ?;`,
-        id
-      );
-      if (!schedule) {
-        throw new Error(`Recurring schedule ${id} not found.`);
-      }
+      return withAtomicTransaction(db, async (tx) => {
+        const schedule = await tx.getFirstAsync<RecurringRow>(
+          `SELECT id, amount_minor, type, category_id, description, frequency, next_due_date, is_active, created_at, updated_at
+           FROM recurring_transactions WHERE id = ?;`,
+          id
+        );
+        if (!schedule) throw new Error(`Recurring schedule ${id} not found.`);
+        const applyDate = asOfDate || schedule.next_due_date;
+        const nextDue = calculateNextDueDate(schedule.next_due_date, schedule.frequency);
+        const now = Date.now();
 
-      const applyDate = asOfDate || schedule.next_due_date;
-      const nextDue = calculateNextDueDate(schedule.next_due_date, schedule.frequency);
-      const now = Date.now();
-
-      let createdTx: Transaction | null = null;
-
-      const executeApply = async () => {
         // 1. Insert into transactions
-        const txResult = await db.runAsync(
+        const txResult = await tx.runAsync(
           `INSERT INTO transactions (type, amount_minor, date, description, created_at, category_id, updated_at)
            VALUES (?, ?, ?, ?, ?, ?, ?);`,
           schedule.type,
@@ -302,7 +283,7 @@ export function createRecurringStorage(db: SQLiteDatabaseLike): RecurringStorage
           now
         );
 
-        createdTx = {
+        const createdTx: Transaction = {
           id: txResult.lastInsertRowId,
           type: schedule.type,
           amountMinor: schedule.amount_minor,
@@ -314,7 +295,7 @@ export function createRecurringStorage(db: SQLiteDatabaseLike): RecurringStorage
         };
 
         // 2. Advance schedule nextDueDate
-        await db.runAsync(
+        await tx.runAsync(
           `UPDATE recurring_transactions
            SET next_due_date = ?, updated_at = ?
            WHERE id = ?;`,
@@ -322,29 +303,8 @@ export function createRecurringStorage(db: SQLiteDatabaseLike): RecurringStorage
           now,
           id
         );
-      };
-
-      if (typeof db.withTransactionAsync === 'function') {
-        await db.withTransactionAsync(executeApply);
-      } else {
-        await db.execAsync('BEGIN;');
-        try {
-          await executeApply();
-          await db.execAsync('COMMIT;');
-        } catch (err) {
-          try {
-            await db.execAsync('ROLLBACK;');
-          } catch {
-            // ignore
-          }
-          throw err;
-        }
-      }
-
-      return {
-        transaction: createdTx!,
-        nextDueDate: nextDue,
-      };
+        return { transaction: createdTx, nextDueDate: nextDue };
+      });
     },
   };
 }

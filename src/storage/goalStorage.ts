@@ -1,4 +1,5 @@
 import { initializeSchema } from './schema';
+import { withAtomicTransaction } from './transaction';
 import { isValidCalendarDate } from './validation';
 import {
   FinancialGoal,
@@ -203,34 +204,19 @@ export function createGoalStorage(db: SQLiteDatabaseLike): GoalStorage {
         throw new Error('Financial goal ID must be a positive safe integer.');
       }
 
-      const executeDelete = async () => {
-        const deleted = await db.runAsync(`DELETE FROM financial_goals WHERE id = ?;`, id);
+      const executeDelete = async (tx: SQLiteDatabaseLike) => {
+        const deleted = await tx.runAsync(`DELETE FROM financial_goals WHERE id = ?;`, id);
         // A marker must describe a real deletion; an unknown id is a no-op.
         if (deleted.changes === 0) return;
         const now = Date.now();
-        await db.runAsync(
+        await tx.runAsync(
           `INSERT INTO deleted_tombstones (entity_type, entity_id, deleted_at) VALUES ('goal', ?, ?);`,
           id,
           now
         );
       };
 
-      if (typeof db.withTransactionAsync === 'function') {
-        await db.withTransactionAsync(executeDelete);
-      } else {
-        await db.execAsync('BEGIN;');
-        try {
-          await executeDelete();
-          await db.execAsync('COMMIT;');
-        } catch (err) {
-          try {
-            await db.execAsync('ROLLBACK;');
-          } catch {
-            // ignore
-          }
-          throw err;
-        }
-      }
+      await withAtomicTransaction(db, (tx) => executeDelete(tx));
     },
 
     async contributeToGoal(id: number, deltaMinor: number): Promise<FinancialGoal> {

@@ -1,3 +1,4 @@
+import { withAtomicTransaction } from './transaction';
 import { SQLiteDatabaseLike, TransactionType } from './types';
 
 export const SCHEMA_VERSION = 4;
@@ -268,8 +269,8 @@ async function migrateV3ToV4(db: SQLiteDatabaseLike): Promise<void> {
 export async function initializeSchema(db: SQLiteDatabaseLike): Promise<void> {
   await db.execAsync('PRAGMA foreign_keys = ON;');
 
-  const migrate = async () => {
-    const row = await db.getFirstAsync<{ user_version: number }>(
+  const migrate = async (tx: SQLiteDatabaseLike) => {
+    const row = await tx.getFirstAsync<{ user_version: number }>(
       'PRAGMA user_version;'
     );
     const currentVersion = row?.user_version ?? 0;
@@ -282,46 +283,31 @@ export async function initializeSchema(db: SQLiteDatabaseLike): Promise<void> {
 
     if (currentVersion < 1) {
       // Fresh install: create the latest schema directly.
-      await db.execAsync(CREATE_CATEGORIES_TABLE_SQL);
-      await seedBuiltinCategories(db);
-      await db.execAsync(CREATE_TRANSACTIONS_TABLE_SQL);
-      await db.execAsync(CREATE_TRANSACTIONS_DATE_INDEX_SQL);
-      await db.execAsync(CREATE_BUDGETS_TABLE_SQL);
-      await db.execAsync(CREATE_BUDGETS_SCOPE_INDEX_SQL);
-      await db.execAsync(CREATE_RECURRING_TRANSACTIONS_TABLE_SQL);
-      await db.execAsync(CREATE_FINANCIAL_GOALS_TABLE_SQL);
-      await db.execAsync(CREATE_DELETED_TOMBSTONES_TABLE_SQL);
-      await db.execAsync(CREATE_V4_INDEXES_SQL);
-      await db.execAsync(`PRAGMA user_version = ${SCHEMA_VERSION};`);
+      await tx.execAsync(CREATE_CATEGORIES_TABLE_SQL);
+      await seedBuiltinCategories(tx);
+      await tx.execAsync(CREATE_TRANSACTIONS_TABLE_SQL);
+      await tx.execAsync(CREATE_TRANSACTIONS_DATE_INDEX_SQL);
+      await tx.execAsync(CREATE_BUDGETS_TABLE_SQL);
+      await tx.execAsync(CREATE_BUDGETS_SCOPE_INDEX_SQL);
+      await tx.execAsync(CREATE_RECURRING_TRANSACTIONS_TABLE_SQL);
+      await tx.execAsync(CREATE_FINANCIAL_GOALS_TABLE_SQL);
+      await tx.execAsync(CREATE_DELETED_TOMBSTONES_TABLE_SQL);
+      await tx.execAsync(CREATE_V4_INDEXES_SQL);
+      await tx.execAsync(`PRAGMA user_version = ${SCHEMA_VERSION};`);
     } else {
       if (currentVersion < 2) {
-        await migrateV1ToV2(db);
+        await migrateV1ToV2(tx);
       }
       if (currentVersion < 3) {
-        await migrateV2ToV3(db);
+        await migrateV2ToV3(tx);
       }
       if (currentVersion < 4) {
-        await migrateV3ToV4(db);
+        await migrateV3ToV4(tx);
       }
     }
   };
 
-  if (typeof db.withTransactionAsync === 'function') {
-    await db.withTransactionAsync(migrate);
-  } else {
-    await db.execAsync('BEGIN;');
-    try {
-      await migrate();
-      await db.execAsync('COMMIT;');
-    } catch (err) {
-      try {
-        await db.execAsync('ROLLBACK;');
-      } catch {
-        // ignore rollback errors
-      }
-      throw err;
-    }
-  }
+  await withAtomicTransaction(db, (tx) => migrate(tx));
 
   // Unversioned, additive table: ensure it exists on every initialize, including
   // databases that reached v4 before settings storage was introduced.

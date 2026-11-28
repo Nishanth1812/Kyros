@@ -148,51 +148,54 @@ export function createBudgetStorage(db: SQLiteDatabaseLike): BudgetStorage {
       await ensureInitialized();
 
       const { categoryId, amountMinor } = assertValidBudgetInput(input);
-      if (categoryId !== null) {
-        await assertExpenseCategory(db, categoryId);
-      }
+      return withAtomicTransaction(db, async (tx) => {
+        if (categoryId !== null) {
+          await assertExpenseCategory(tx, categoryId);
+        }
 
-      // A select-then-write upsert avoids UPSERT syntax, which older Android
-      // SQLite versions do not support. The unique index still guarantees one
-      // row per scope.
-      const existing = await db.getFirstAsync<{ id: number; updated_at: number }>(
-        'SELECT id, updated_at FROM budgets WHERE category_id IS ?;',
-        categoryId
-      );
-      const updatedAt = Math.max(Date.now(), (existing?.updated_at ?? 0) + 1);
-
-      if (existing) {
-        await db.runAsync(
-          'UPDATE budgets SET amount_minor = ?, updated_at = ? WHERE id = ?;',
-          amountMinor,
-          updatedAt,
-          existing.id
+        // A select-then-write upsert avoids UPSERT syntax, which older Android
+        // SQLite versions do not support. The unique index still guarantees one
+        // row per scope.
+        const existing = await tx.getFirstAsync<{ id: number; updated_at: number }>(
+          'SELECT id, updated_at FROM budgets WHERE category_id IS ?;',
+          categoryId
         );
-        return { id: existing.id, categoryId, amountMinor };
-      }
+        const updatedAt = Math.max(Date.now(), (existing?.updated_at ?? 0) + 1);
 
-      const result = await db.runAsync(
-        'INSERT INTO budgets (category_id, amount_minor, updated_at) VALUES (?, ?, ?);',
-        categoryId,
-        amountMinor,
-        updatedAt
-      );
-      return { id: result.lastInsertRowId, categoryId, amountMinor };
+        if (existing) {
+          await tx.runAsync(
+            'UPDATE budgets SET amount_minor = ?, updated_at = ? WHERE id = ?;',
+            amountMinor,
+            updatedAt,
+            existing.id
+          );
+          return { id: existing.id, categoryId, amountMinor };
+        }
+
+        const result = await tx.runAsync(
+          'INSERT INTO budgets (category_id, amount_minor, updated_at) VALUES (?, ?, ?);',
+          categoryId,
+          amountMinor,
+          updatedAt
+        );
+        return { id: result.lastInsertRowId, categoryId, amountMinor };
+      });
     },
 
     async deleteBudget(id: number): Promise<void> {
       await ensureInitialized();
       if (!Number.isInteger(id) || id <= 0) return;
       await syncStorage.initialize();
-      await withAtomicTransaction(db, async () => {
-        const existing = await db.getFirstAsync<{ updated_at: number }>(
+      await withAtomicTransaction(db, async (tx) => {
+        const existing = await tx.getFirstAsync<{ updated_at: number }>(
           'SELECT updated_at FROM budgets WHERE id = ?;',
           id
         );
         if (!existing) return;
         const deletedAt = Math.max(Date.now(), existing.updated_at + 1);
-        await syncStorage.recordTombstone('budget', id, deletedAt);
-        await db.runAsync('DELETE FROM budgets WHERE id = ?;', id);
+        const txSyncStorage = createSyncStorage(tx, { initialized: true });
+        await txSyncStorage.recordTombstone('budget', id, deletedAt);
+        await tx.runAsync('DELETE FROM budgets WHERE id = ?;', id);
       });
     },
   };

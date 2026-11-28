@@ -98,26 +98,29 @@ export async function generateSyncDelta(
   const storage = createSyncStorage(db);
   await storage.initialize();
 
-  const transactions = await storage.listChangedTransactions(since);
-  const categories = await storage.listChangedCategories(since);
-  const budgets = await storage.listChangedBudgets(since);
-  const goals = await storage.listChangedGoals(since);
-  const recurring = await storage.listChangedRecurring(since);
-  const tombstones = await storage.listTombstones(since);
+  return withAtomicTransaction(db, async (tx) => {
+    const snapshot = createSyncStorage(tx, { initialized: true });
+    const transactions = await snapshot.listChangedTransactions(since);
+    const categories = await snapshot.listChangedCategories(since);
+    const budgets = await snapshot.listChangedBudgets(since);
+    const goals = await snapshot.listChangedGoals(since);
+    const recurring = await snapshot.listChangedRecurring(since);
+    const tombstones = await snapshot.listTombstones(since);
 
-  return {
-    version: 1,
-    clientTimestamp: Math.trunc(Date.now()),
-    sinceTimestamp: since,
-    changes: {
-      transactions,
-      categories,
-      budgets,
-      goals,
-      recurring,
-    },
-    tombstones,
-  };
+    return {
+      version: 1,
+      clientTimestamp: Math.trunc(Date.now()),
+      sinceTimestamp: since,
+      changes: {
+        transactions,
+        categories,
+        budgets,
+        goals,
+        recurring,
+      },
+      tombstones,
+    };
+  });
 }
 
 async function deleteEntity(
@@ -711,7 +714,10 @@ export async function applySyncDelta(
     tombstonesApplied: 0,
   };
 
-  await withAtomicTransaction(db, async () => {
+  await withAtomicTransaction(db, async (tx) => {
+    // All statements in this task must use the transaction-scoped handles;
+    // using the outer `db` would queue behind this very transaction.
+    const txStorage = createSyncStorage(tx, { initialized: true });
     const countsByType: Record<TombstoneEntityType, SyncEntityCounts> = {
       transaction: result.transactions,
       category: result.categories,
@@ -738,7 +744,7 @@ export async function applySyncDelta(
           continue;
         }
         const before = counts.deleted;
-        await deleteEntity(db, storage, entityType, tombstone.entityId, deletedAt, counts);
+        await deleteEntity(tx, txStorage, entityType, tombstone.entityId, deletedAt, counts);
         if (counts.deleted > before) {
           result.tombstonesApplied += 1;
         }
@@ -747,19 +753,19 @@ export async function applySyncDelta(
 
     // Categories before children so foreign keys resolve.
     for (const category of changes.categories) {
-      await applyCategory(db, storage, category, result.categories);
+      await applyCategory(tx, txStorage, category, result.categories);
     }
     for (const goal of changes.goals) {
-      await applyGoal(db, storage, goal, result.goals);
+      await applyGoal(tx, txStorage, goal, result.goals);
     }
     for (const recurring of changes.recurring) {
-      await applyRecurring(db, storage, recurring, result.recurring);
+      await applyRecurring(tx, txStorage, recurring, result.recurring);
     }
     for (const transaction of changes.transactions) {
-      await applyTransaction(db, storage, transaction, result.transactions);
+      await applyTransaction(tx, txStorage, transaction, result.transactions);
     }
     for (const budget of changes.budgets) {
-      await applyBudget(db, storage, budget, result.budgets);
+      await applyBudget(tx, txStorage, budget, result.budgets);
     }
   });
 

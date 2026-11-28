@@ -1,4 +1,5 @@
 import { initializeSchema } from './schema';
+import { withAtomicTransaction } from './transaction';
 import {
   Category,
   CategoryStorage,
@@ -205,90 +206,68 @@ export function createCategoryStorage(db: SQLiteDatabaseLike): CategoryStorage {
         throw new Error('Cannot reassign to the category being deleted.');
       }
 
-      const source = await db.getFirstAsync<CategoryRow>(
-        `SELECT id, type, name, is_builtin, is_archived FROM categories WHERE id = ?;`,
-        idToDelete
-      );
-      if (!source) {
-        throw new Error(`Category to delete (${idToDelete}) not found.`);
-      }
-
-      const target = await db.getFirstAsync<CategoryRow>(
-        `SELECT id, type, name, is_builtin, is_archived FROM categories WHERE id = ?;`,
-        targetCategoryId
-      );
-      if (!target) {
-        throw new Error(`Target category (${targetCategoryId}) not found.`);
-      }
-      if (target.type !== source.type) {
-        throw new Error(`Cannot reassign to a category of different type (${target.type} vs ${source.type}).`);
-      }
-      if (target.is_archived === 1) {
-        throw new Error('Cannot reassign to an archived category.');
-      }
-
-      const now = Date.now();
-
-      const executeDeletion = async () => {
-        // Reassign all transactions
-        const txResult = await db.runAsync(
-          `UPDATE transactions SET category_id = ?, updated_at = ? WHERE category_id = ?;`,
-          targetCategoryId,
-          now,
+      return withAtomicTransaction(db, async (tx) => {
+        const source = await tx.getFirstAsync<CategoryRow>(
+          `SELECT id, type, name, is_builtin, is_archived FROM categories WHERE id = ?;`,
           idToDelete
         );
-
-        // Preserve recurring schedules by moving them with their transactions.
-        await db.runAsync(
-          `UPDATE recurring_transactions SET category_id = ?, updated_at = ? WHERE category_id = ?;`,
-          targetCategoryId,
-          now,
-          idToDelete
-        );
-
-        // Record removed budgets so sync peers can apply the same deletion.
-        await db.runAsync(
-          `INSERT INTO deleted_tombstones (entity_type, entity_id, deleted_at)
-           SELECT 'budget', id, ? FROM budgets WHERE category_id = ?;`,
-          now,
-          idToDelete
-        );
-        await db.runAsync(`DELETE FROM budgets WHERE category_id = ?;`, idToDelete);
-
-        // Delete the category
-        await db.runAsync(`DELETE FROM categories WHERE id = ?;`, idToDelete);
-
-        // Log tombstone
-        await db.runAsync(
-          `INSERT INTO deleted_tombstones (entity_type, entity_id, deleted_at) VALUES ('category', ?, ?);`,
-          idToDelete,
-          now
-        );
-
-        return { reassignedCount: txResult.changes };
-      };
-
-      if (typeof db.withTransactionAsync === 'function') {
-        let result = { reassignedCount: 0 };
-        await db.withTransactionAsync(async () => {
-          result = await executeDeletion();
-        });
-        return result;
-      } else {
-        await db.execAsync('BEGIN;');
-        try {
-          const result = await executeDeletion();
-          await db.execAsync('COMMIT;');
-          return result;
-        } catch (err) {
-          try {
-            await db.execAsync('ROLLBACK;');
-          } catch {
-            // ignore
-          }
-          throw err;
+        if (!source) {
+          throw new Error(`Category to delete (${idToDelete}) not found.`);
         }
-      }
+
+        const target = await tx.getFirstAsync<CategoryRow>(
+          `SELECT id, type, name, is_builtin, is_archived FROM categories WHERE id = ?;`,
+          targetCategoryId
+        );
+        if (!target) {
+          throw new Error(`Target category (${targetCategoryId}) not found.`);
+        }
+        if (target.type !== source.type) {
+          throw new Error(`Cannot reassign to a category of different type (${target.type} vs ${source.type}).`);
+        }
+        if (target.is_archived === 1) {
+          throw new Error('Cannot reassign to an archived category.');
+        }
+
+        const now = Date.now();
+
+          // Reassign all transactions
+          const txResult = await tx.runAsync(
+            `UPDATE transactions SET category_id = ?, updated_at = ? WHERE category_id = ?;`,
+            targetCategoryId,
+            now,
+            idToDelete
+          );
+
+          // Preserve recurring schedules by moving them with their transactions.
+          await tx.runAsync(
+            `UPDATE recurring_transactions SET category_id = ?, updated_at = ? WHERE category_id = ?;`,
+            targetCategoryId,
+            now,
+            idToDelete
+          );
+
+          // Record removed budgets so sync peers can apply the same deletion.
+          await tx.runAsync(
+            `INSERT INTO deleted_tombstones (entity_type, entity_id, deleted_at)
+             SELECT 'budget', id, ? FROM budgets WHERE category_id = ?;`,
+            now,
+            idToDelete
+          );
+          await tx.runAsync(`DELETE FROM budgets WHERE category_id = ?;`, idToDelete);
+
+          // Delete the category
+          await tx.runAsync(`DELETE FROM categories WHERE id = ?;`, idToDelete);
+
+          // Log tombstone
+          await tx.runAsync(
+            `INSERT INTO deleted_tombstones (entity_type, entity_id, deleted_at) VALUES ('category', ?, ?);`,
+            idToDelete,
+            now
+          );
+
+          return { reassignedCount: txResult.changes };
+      });
     },
   };
 }
