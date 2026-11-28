@@ -76,10 +76,11 @@ function styleRules(file: ts.SourceFile): Map<string, Map<string, string>> {
   return rules;
 }
 
+// These source contracts check FlatList wiring; they do not emulate native layout.
 const screen = parse('src/screens/HistoryScreen.tsx');
 const list = parse('src/components/TransactionList.tsx');
 
-describe('History virtualized list layout contract', () => {
+describe('History FlatList source contract', () => {
   it('puts search, hashtags and filters in the scrolling list header', () => {
     const transactionLists = findJsx(screen, 'TransactionList');
     expect(transactionLists).toHaveLength(1);
@@ -110,7 +111,7 @@ describe('History virtualized list layout contract', () => {
     expect(findJsx(screen, 'TransactionFiltersBar')).toHaveLength(1);
   });
 
-  it('fills the available height and keeps the empty state centered', () => {
+  it('wires FlatList sizing and empty-state props', () => {
     const flatLists = findJsx(list, 'FlatList');
     expect(flatLists).toHaveLength(1);
     const props = flatLists[0];
