@@ -1,3 +1,4 @@
+import type { ReactElement } from 'react';
 import { FlatList, RefreshControl, StyleSheet, View } from 'react-native';
 
 import type { Transaction } from '../storage';
@@ -12,17 +13,24 @@ export default function TransactionList({
   onRefresh,
   onEdit,
   onDelete,
+  header,
+  emptyComponent,
 }: {
   transactions: Transaction[];
   refreshing: boolean;
   onRefresh: () => void;
   onEdit: (transaction: Transaction) => void;
   onDelete: (transaction: Transaction) => void;
+  /** Scrolls with the rows so filters never permanently steal list height. */
+  header?: ReactElement;
+  /** Shown between the header and the rows when nothing matches. */
+  emptyComponent?: ReactElement;
 }) {
   const styles = useThemedStyles(createStyles);
   const { colors } = useTheme();
   return (
     <FlatList
+      style={styles.list}
       data={transactions}
       keyExtractor={(item) => String(item.id)}
       renderItem={({ item }) => (
@@ -30,6 +38,8 @@ export default function TransactionList({
       )}
       ItemSeparatorComponent={() => <View style={styles.separator} />}
       contentContainerStyle={styles.content}
+      ListHeaderComponent={header}
+      ListEmptyComponent={emptyComponent}
       refreshControl={
         <RefreshControl
           refreshing={refreshing}
@@ -44,8 +54,12 @@ export default function TransactionList({
 }
 
 const createStyles = (colors: ThemeColors) => StyleSheet.create({
+  list: {
+    flex: 1,
+  },
   content: {
     ...responsivePageWidthStyle,
+    flexGrow: 1,
     paddingHorizontal: spacing.md,
     paddingBottom: spacing.xxl,
   },
