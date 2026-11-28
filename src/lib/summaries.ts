@@ -21,8 +21,7 @@ export function summarizeTransactions(
   transactions: readonly Transaction[],
   categories: readonly Category[],
   dateFrom?: string,
-  dateTo?: string,
-  categoryNames?: ReadonlyMap<number, string>
+  dateTo?: string
 ): DashboardSummary {
   const bounds = normalizeDateBounds(dateFrom, dateTo);
 
@@ -30,14 +29,7 @@ export function summarizeTransactions(
   let periodIncomeMinor = 0;
   let periodExpenseMinor = 0;
   const expenseByCategory = new Map<number, number>();
-  let resolvedCategoryNames = categoryNames;
-  if (!resolvedCategoryNames) {
-    const builtNames = new Map<number, string>();
-    for (const category of categories) {
-      builtNames.set(category.id, category.name);
-    }
-    resolvedCategoryNames = builtNames;
-  }
+  const categoryNames = new Map(categories.map((category) => [category.id, category.name]));
 
   for (const transaction of transactions) {
     // Lifetime balance covers every row; signed addition keeps it a checked integer sum.
@@ -67,7 +59,7 @@ export function summarizeTransactions(
   const expenseTotals: CategoryExpenseTotal[] = [...expenseByCategory.entries()].map(
     ([categoryId, amountMinor]) => ({
       categoryId,
-      categoryName: resolvedCategoryNames.get(categoryId) ?? 'Uncategorized',
+      categoryName: categoryNames.get(categoryId) ?? 'Uncategorized',
       amountMinor,
     })
   );
