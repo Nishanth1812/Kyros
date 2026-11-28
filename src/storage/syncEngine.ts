@@ -19,9 +19,8 @@ import {
   Transaction,
   TransactionType,
 } from './types';
-import { MAX_AMOUNT_MINOR_UNITS } from './validation';
+import { isValidCalendarDate, MAX_AMOUNT_MINOR_UNITS } from './validation';
 
-const DATE_REGEX = /^\d{4}-\d{2}-\d{2}$/;
 const FREQUENCIES: ReadonlyArray<RecurringFrequency> = ['daily', 'weekly', 'monthly', 'yearly'];
 
 /** Entity types in deletion order: dependents before the categories they point at. */
@@ -46,7 +45,7 @@ function isNonNegativeInt(value: unknown): value is number {
 }
 
 function isValidDate(value: unknown): value is string {
-  return typeof value === 'string' && DATE_REGEX.test(value);
+  return typeof value === 'string' && isValidCalendarDate(value);
 }
 
 function isConstraintError(error: unknown): boolean {
@@ -205,7 +204,7 @@ async function deleteEntity(
         entityId,
         entityId
       );
-      if (toEpochMs(dependents?.count) > 0) {
+      if ((dependents?.count ?? 0) > 0) {
         counts.skipped += 1;
         return;
       }
@@ -249,7 +248,6 @@ function applyCategory(
       counts.skipped += 1;
       return;
     }
-    await resurrectIfNewer(storage, 'category', category.id, incomingTimestamp);
 
     try {
       if (local) {
@@ -277,6 +275,7 @@ function applyCategory(
         );
         counts.inserted += 1;
       }
+      await resurrectIfNewer(storage, 'category', category.id, incomingTimestamp);
     } catch (error) {
       if (!isConstraintError(error)) throw error;
       counts.skipped += 1;
@@ -335,7 +334,6 @@ function applyTransaction(
       counts.skipped += 1;
       return;
     }
-    await resurrectIfNewer(storage, 'transaction', transaction.id, incomingTimestamp);
 
     const description =
       typeof transaction.description === 'string' && transaction.description.trim().length > 0
@@ -373,6 +371,7 @@ function applyTransaction(
         );
         counts.inserted += 1;
       }
+      await resurrectIfNewer(storage, 'transaction', transaction.id, incomingTimestamp);
     } catch (error) {
       if (!isConstraintError(error)) throw error;
       counts.skipped += 1;
@@ -425,7 +424,6 @@ function applyBudget(
       counts.skipped += 1;
       return;
     }
-    await resurrectIfNewer(storage, 'budget', budget.id, incomingTimestamp);
 
     const localForScope = localById
       ? null
@@ -469,6 +467,7 @@ function applyBudget(
         );
         counts.inserted += 1;
       }
+      if (!localForScope) await resurrectIfNewer(storage, 'budget', budget.id, incomingTimestamp);
     } catch (error) {
       if (!isConstraintError(error)) throw error;
       counts.skipped += 1;
@@ -521,7 +520,6 @@ function applyGoal(
       counts.skipped += 1;
       return;
     }
-    await resurrectIfNewer(storage, 'goal', goal.id, incomingTimestamp);
 
     const targetDate = goal.targetDate ? goal.targetDate : null;
 
@@ -556,6 +554,7 @@ function applyGoal(
         );
         counts.inserted += 1;
       }
+      await resurrectIfNewer(storage, 'goal', goal.id, incomingTimestamp);
     } catch (error) {
       if (!isConstraintError(error)) throw error;
       counts.skipped += 1;
@@ -615,7 +614,6 @@ function applyRecurring(
       counts.skipped += 1;
       return;
     }
-    await resurrectIfNewer(storage, 'recurring', recurring.id, incomingTimestamp);
 
     const description =
       typeof recurring.description === 'string' && recurring.description.trim().length > 0
@@ -660,6 +658,7 @@ function applyRecurring(
         );
         counts.inserted += 1;
       }
+      await resurrectIfNewer(storage, 'recurring', recurring.id, incomingTimestamp);
     } catch (error) {
       if (!isConstraintError(error)) throw error;
       counts.skipped += 1;

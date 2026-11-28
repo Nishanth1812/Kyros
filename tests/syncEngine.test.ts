@@ -6,6 +6,62 @@ import { createSyncStorage } from '../src/storage/syncStorage';
 import type { KyrosSyncDeltaV1 } from '../src/storage/types';
 
 describe('syncEngine (draft)', () => {
+  it('does not overwrite a legacy category with an older incoming update', async () => {
+    const { db, close } = createBunSqliteAdapter();
+    try {
+      await initializeSchema(db);
+      await db.runAsync('UPDATE categories SET updated_at = 0 WHERE id = 1;');
+      const before = await db.getFirstAsync<{ name: string; type: 'expense' | 'income' }>('SELECT name, type FROM categories WHERE id = 1;');
+      const result = await applySyncDelta(db, {
+        version: 1, clientTimestamp: 3000, sinceTimestamp: 0,
+        changes: { transactions: [], budgets: [], goals: [], recurring: [], categories: [
+          { id: 1, name: 'Remote old name', type: before!.type, isBuiltin: true, isArchived: false, updatedAt: 2000 },
+        ] }, tombstones: [],
+      });
+      expect(result.categories.skipped).toBe(1);
+      expect((await db.getFirstAsync<{ name: string }>('SELECT name FROM categories WHERE id = 1;'))?.name).toBe(before!.name);
+    } finally { close(); }
+  });
+  it('keeps a deletion marker when a newer conflicting category cannot be saved', async () => {
+    const { db, close } = createBunSqliteAdapter();
+    try {
+      await initializeSchema(db);
+      await db.execAsync('CREATE UNIQUE INDEX test_category_names ON categories(type, name COLLATE NOCASE);');
+      const storage = createSyncStorage(db);
+      await storage.recordTombstone('category', 999, 2000);
+      const existing = await db.getFirstAsync<{ name: string; type: 'expense' | 'income' }>(
+        'SELECT name, type FROM categories LIMIT 1;'
+      );
+      const delta: KyrosSyncDeltaV1 = {
+        version: 1, clientTimestamp: 3000, sinceTimestamp: 0,
+        changes: { transactions: [], budgets: [], goals: [], recurring: [], categories: [
+          { id: 999, name: existing!.name, type: existing!.type, isBuiltin: false, isArchived: false, updatedAt: 3000 },
+        ] }, tombstones: [],
+      };
+      const result = await applySyncDelta(db, delta);
+      expect(result.categories.skipped).toBe(1);
+      expect((await storage.getTombstone('category', 999))?.deletedAt).toBe(2000);
+    } finally { close(); }
+  });
+  it('rejects impossible dates in incoming records', async () => {
+    const { db, close } = createBunSqliteAdapter();
+    try {
+      await initializeSchema(db);
+      const delta: KyrosSyncDeltaV1 = {
+        version: 1, clientTimestamp: 3000, sinceTimestamp: 0,
+        changes: {
+          transactions: [{ id: 100, type: 'expense', amountMinor: 100, date: '2026-02-30', description: null, categoryId: 8, createdAt: 1000, updatedAt: 2000 }],
+          categories: [], budgets: [],
+          goals: [{ id: 101, title: 'Goal', targetAmountMinor: 100, currentSavedMinor: 0, targetDate: '2026-02-29', status: 'active', createdAt: 1000, updatedAt: 2000 }],
+          recurring: [{ id: 102, type: 'expense', amountMinor: 100, categoryId: 8, description: null, frequency: 'monthly', nextDueDate: '2026-02-30', isActive: true, createdAt: 1000, updatedAt: 2000 }],
+        }, tombstones: [],
+      };
+      const result = await applySyncDelta(db, delta);
+      expect(result.transactions.skipped).toBe(1);
+      expect(result.goals.skipped).toBe(1);
+      expect(result.recurring.skipped).toBe(1);
+    } finally { close(); }
+  });
   it('generate extracts entities updated after timestamp', async () => {
     const { db, close } = createBunSqliteAdapter();
     try {
