@@ -148,13 +148,14 @@ CREATE TABLE IF NOT EXISTS app_settings (
 );
 `;
 
-export const CREATE_V4_INDEXES_SQL = `
-CREATE INDEX IF NOT EXISTS idx_categories_type_archived ON categories(type, is_archived);
-CREATE INDEX IF NOT EXISTS idx_transactions_updated_at ON transactions(updated_at);
-CREATE INDEX IF NOT EXISTS idx_recurring_due_active ON recurring_transactions(is_active, next_due_date);
-CREATE INDEX IF NOT EXISTS idx_goals_status ON financial_goals(status);
-CREATE INDEX IF NOT EXISTS idx_tombstones_deleted_at ON deleted_tombstones(deleted_at);
-`;
+const V4_INDEXES_SQL = [
+  'CREATE INDEX IF NOT EXISTS idx_categories_type_archived ON categories(type, is_archived);',
+  'CREATE INDEX IF NOT EXISTS idx_transactions_updated_at ON transactions(updated_at);',
+  'CREATE INDEX IF NOT EXISTS idx_recurring_due_active ON recurring_transactions(is_active, next_due_date);',
+  'CREATE INDEX IF NOT EXISTS idx_goals_status ON financial_goals(status);',
+  'CREATE INDEX IF NOT EXISTS idx_tombstones_deleted_at ON deleted_tombstones(deleted_at);',
+  'CREATE INDEX IF NOT EXISTS idx_tombstones_entity ON deleted_tombstones(entity_type, entity_id);',
+];
 
 /**
  * Seed built-in categories without duplicating ones that are already present.
@@ -257,7 +258,6 @@ async function migrateV3ToV4(db: SQLiteDatabaseLike): Promise<void> {
   await db.execAsync(CREATE_RECURRING_TRANSACTIONS_TABLE_SQL);
   await db.execAsync(CREATE_FINANCIAL_GOALS_TABLE_SQL);
   await db.execAsync(CREATE_DELETED_TOMBSTONES_TABLE_SQL);
-  await db.execAsync(CREATE_V4_INDEXES_SQL);
 
   await db.execAsync('PRAGMA user_version = 4;');
 }
@@ -292,7 +292,6 @@ export async function initializeSchema(db: SQLiteDatabaseLike): Promise<void> {
       await tx.execAsync(CREATE_RECURRING_TRANSACTIONS_TABLE_SQL);
       await tx.execAsync(CREATE_FINANCIAL_GOALS_TABLE_SQL);
       await tx.execAsync(CREATE_DELETED_TOMBSTONES_TABLE_SQL);
-      await tx.execAsync(CREATE_V4_INDEXES_SQL);
       await tx.execAsync(`PRAGMA user_version = ${SCHEMA_VERSION};`);
     } else {
       if (currentVersion < 2) {
@@ -305,6 +304,7 @@ export async function initializeSchema(db: SQLiteDatabaseLike): Promise<void> {
         await migrateV3ToV4(tx);
       }
     }
+    for (const statement of V4_INDEXES_SQL) await tx.execAsync(statement);
   };
 
   await withAtomicTransaction(db, (tx) => migrate(tx));
