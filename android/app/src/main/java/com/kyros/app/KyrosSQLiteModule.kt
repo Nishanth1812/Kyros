@@ -36,8 +36,15 @@ class KyrosSQLiteModule(context: ReactApplicationContext) : ReactContextBaseJava
         file.path,
         null,
         SQLiteDatabase.CREATE_IF_NECESSARY,
-        DatabaseErrorHandler { corrupted -> corrupted.close() }
+        DatabaseErrorHandler { corrupted ->
+          try {
+            corrupted.close()
+          } finally {
+            database = null
+          }
+        }
       )
+      database?.enableWriteAheadLogging()
     }
     null
   }
@@ -53,14 +60,45 @@ class KyrosSQLiteModule(context: ReactApplicationContext) : ReactContextBaseJava
     val statement = sqlite().compileStatement(source)
     try {
       bind(statement, params)
-      val rowId = statement.executeInsert()
       val result = Arguments.createMap()
-      result.putDouble("lastInsertRowId", if (rowId < 0) 0.0 else rowId.toDouble())
-      result.putDouble("changes", if (rowId < 0) 0.0 else 1.0)
+      if (isInsertOrReplace(source)) {
+        val rowId = statement.executeInsert()
+        result.putDouble("lastInsertRowId", if (rowId < 0) 0.0 else rowId.toDouble())
+        result.putDouble("changes", if (rowId < 0) 0.0 else 1.0)
+      } else {
+        val affected = statement.executeUpdateDelete()
+        result.putDouble("lastInsertRowId", 0.0)
+        result.putDouble("changes", affected.toDouble())
+      }
       result
     } finally {
       statement.close()
     }
+  }
+
+  private fun isInsertOrReplace(source: String): Boolean {
+    var index = 0
+    val length = source.length
+    while (index < length) {
+      val ch = source[index]
+      if (ch.isWhitespace()) {
+        index++
+      } else if (ch == '-' && index + 1 < length && source[index + 1] == '-') {
+        index += 2
+        while (index < length && source[index] != '\n') index++
+      } else if (ch == '/' && index + 1 < length && source[index + 1] == '*') {
+        val end = source.indexOf("*/", index + 2)
+        if (end < 0) return false
+        index = end + 2
+      } else {
+        break
+      }
+    }
+    var end = index
+    while (end < length && source[end].isLetter()) end++
+    val keyword = source.substring(index, end)
+    return keyword.equals("INSERT", ignoreCase = true) ||
+      keyword.equals("REPLACE", ignoreCase = true)
   }
 
   @ReactMethod

@@ -4,7 +4,7 @@ import { initializeSchema } from '../src/storage/schema';
 import { createGoalStorage } from '../src/storage/goalStorage';
 import { calculateGoalProgress } from '../src/lib/goalCalculations';
 import { getBudgetThreshold, type BudgetProgress } from '../src/lib/budgetProgress';
-import type { FinancialGoal } from '../src/storage/types';
+import type { FinancialGoal, SQLiteDatabaseLike } from '../src/storage/types';
 
 describe('Financial Goals and Budget Warning Calculations', () => {
   describe('goalCalculations progress and projections', () => {
@@ -176,6 +176,106 @@ describe('Financial Goals and Budget Warning Calculations', () => {
           storage.addGoal({ title: 'Too large', targetAmountMinor: Number.MAX_SAFE_INTEGER + 1 })
         ).rejects.toThrow();
         expect((await storage.listGoals())[0].currentSavedMinor).toBe(20);
+      } finally {
+        close();
+      }
+    });
+  });
+
+  describe('deleteGoal deletion markers', () => {
+    test('deleting an unknown goal id does not create a tombstone', async () => {
+      const { db, close } = createBunSqliteAdapter(':memory:');
+      const storage = createGoalStorage(db);
+      try {
+        await storage.initialize();
+
+        await storage.deleteGoal(999);
+
+        expect(await storage.listGoals()).toHaveLength(0);
+        const tombstones = await db.getAllAsync(
+          "SELECT entity_id FROM deleted_tombstones WHERE entity_type = 'goal';"
+        );
+        expect(tombstones).toHaveLength(0);
+      } finally {
+        close();
+      }
+    });
+
+    test('invalid goal ids are rejected without creating tombstones', async () => {
+      const { db, close } = createBunSqliteAdapter(':memory:');
+      const storage = createGoalStorage(db);
+      try {
+        await storage.initialize();
+
+        for (const id of [0, -1, 1.5, Number.NaN, Number.MAX_SAFE_INTEGER + 1]) {
+          await expect(storage.deleteGoal(id)).rejects.toThrow(/positive safe integer/i);
+        }
+
+        const tombstones = await db.getAllAsync(
+          "SELECT entity_id FROM deleted_tombstones WHERE entity_type = 'goal';"
+        );
+        expect(tombstones).toHaveLength(0);
+      } finally {
+        close();
+      }
+    });
+
+    test('a real delete writes one marker and rolls back both writes when the commit fails', async () => {
+      const options: { failBeforeCommit?: Error } = {};
+      const { db, close } = createBunSqliteAdapter(':memory:', options);
+      const storage = createGoalStorage(db);
+      try {
+        await storage.initialize();
+        const goal = await storage.addGoal({ title: 'Trip', targetAmountMinor: 1000 });
+
+        options.failBeforeCommit = new Error('commit failed');
+        await expect(storage.deleteGoal(goal.id)).rejects.toThrow('commit failed');
+        options.failBeforeCommit = undefined;
+
+        expect((await storage.listGoals()).map((g) => g.id)).toEqual([goal.id]);
+        expect(
+          await db.getAllAsync("SELECT entity_id FROM deleted_tombstones WHERE entity_type = 'goal';")
+        ).toHaveLength(0);
+
+        // A clean retry removes the row and records exactly one marker.
+        await storage.deleteGoal(goal.id);
+        expect(await storage.listGoals()).toHaveLength(0);
+        const markers = await db.getAllAsync<{ entity_id: number; deleted_at: number }>(
+          "SELECT entity_id, deleted_at FROM deleted_tombstones WHERE entity_type = 'goal';"
+        );
+        expect(markers).toHaveLength(1);
+        expect(markers[0].entity_id).toBe(goal.id);
+        expect(markers[0].deleted_at).toBeGreaterThan(0);
+      } finally {
+        close();
+      }
+    });
+
+    test('the BEGIN/COMMIT fallback rolls back the deletion when the marker write fails', async () => {
+      const { db: full, close } = createBunSqliteAdapter(':memory:');
+      // Omitting withTransactionAsync forces the manual BEGIN/COMMIT path.
+      const db: SQLiteDatabaseLike = {
+        execAsync: (sql) => full.execAsync(sql),
+        runAsync: (sql, ...params) => {
+          if (sql.includes('INSERT INTO deleted_tombstones')) {
+            throw new Error('marker write failed');
+          }
+          return full.runAsync(sql, ...params);
+        },
+        getAllAsync: (sql, ...params) => full.getAllAsync(sql, ...params),
+        getFirstAsync: (sql, ...params) => full.getFirstAsync(sql, ...params),
+      };
+      const storage = createGoalStorage(db);
+      try {
+        await storage.initialize();
+        const goal = await storage.addGoal({ title: 'Fallback', targetAmountMinor: 1000 });
+
+        await expect(storage.deleteGoal(goal.id)).rejects.toThrow('marker write failed');
+
+        expect((await storage.listGoals()).map((g) => g.id)).toEqual([goal.id]);
+        expect(
+          await full.getAllAsync("SELECT entity_id FROM deleted_tombstones WHERE entity_type = 'goal';")
+        ).toHaveLength(0);
       } finally {
         close();
       }

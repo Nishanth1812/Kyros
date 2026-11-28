@@ -199,9 +199,14 @@ export function createGoalStorage(db: SQLiteDatabaseLike): GoalStorage {
 
     async deleteGoal(id: number): Promise<void> {
       await ensureInitialized();
+      if (!Number.isSafeInteger(id) || id <= 0) {
+        throw new Error('Financial goal ID must be a positive safe integer.');
+      }
 
       const executeDelete = async () => {
-        await db.runAsync(`DELETE FROM financial_goals WHERE id = ?;`, id);
+        const deleted = await db.runAsync(`DELETE FROM financial_goals WHERE id = ?;`, id);
+        // A marker must describe a real deletion; an unknown id is a no-op.
+        if (deleted.changes === 0) return;
         const now = Date.now();
         await db.runAsync(
           `INSERT INTO deleted_tombstones (entity_type, entity_id, deleted_at) VALUES ('goal', ?, ?);`,
