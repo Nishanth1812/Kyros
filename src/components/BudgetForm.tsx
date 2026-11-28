@@ -8,7 +8,7 @@ import {
   View,
 } from 'react-native';
 
-import { refreshAmountError } from '../lib/money';
+import { amountMinorToInput, refreshAmountError } from '../lib/money';
 import { validateBudgetForm } from '../lib/budgetForm';
 import type { Category, NewBudgetInput } from '../storage';
 import { useTheme, useThemedStyles } from '../theme/ThemeContext';
@@ -40,13 +40,6 @@ function toMessage(error: unknown): string {
   return error instanceof Error && error.message
     ? error.message
     : 'Could not update the budget. Please try again.';
-}
-
-/** Render integer paise as the rupee text the amount field expects. */
-function amountMinorToInput(amountMinor: number): string {
-  const rupees = Math.floor(amountMinor / 100);
-  const paise = amountMinor % 100;
-  return `${rupees}.${String(paise).padStart(2, '0')}`;
 }
 
 export default function BudgetForm({

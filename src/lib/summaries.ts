@@ -1,4 +1,5 @@
 import type { Category, Transaction } from '../storage';
+import { checkedAdd } from './money';
 import { normalizeDateBounds } from './transactionFilters';
 
 export interface CategoryExpenseTotal {
@@ -16,20 +17,12 @@ export interface DashboardSummary {
   expenseByCategory: CategoryExpenseTotal[];
 }
 
-/** Add integer minor units, failing loudly rather than returning a rounded total. */
-function checkedAdd(left: number, right: number): number {
-  const sum = left + right;
-  if (!Number.isSafeInteger(sum)) {
-    throw new RangeError('Money total exceeds the safe integer range.');
-  }
-  return sum;
-}
-
 export function summarizeTransactions(
   transactions: readonly Transaction[],
   categories: readonly Category[],
   dateFrom?: string,
-  dateTo?: string
+  dateTo?: string,
+  categoryNames?: ReadonlyMap<number, string>
 ): DashboardSummary {
   const bounds = normalizeDateBounds(dateFrom, dateTo);
 
@@ -37,9 +30,13 @@ export function summarizeTransactions(
   let periodIncomeMinor = 0;
   let periodExpenseMinor = 0;
   const expenseByCategory = new Map<number, number>();
-  const categoryNames = new Map<number, string>();
-  for (const category of categories) {
-    categoryNames.set(category.id, category.name);
+  let resolvedCategoryNames = categoryNames;
+  if (!resolvedCategoryNames) {
+    const builtNames = new Map<number, string>();
+    for (const category of categories) {
+      builtNames.set(category.id, category.name);
+    }
+    resolvedCategoryNames = builtNames;
   }
 
   for (const transaction of transactions) {
@@ -70,7 +67,7 @@ export function summarizeTransactions(
   const expenseTotals: CategoryExpenseTotal[] = [...expenseByCategory.entries()].map(
     ([categoryId, amountMinor]) => ({
       categoryId,
-      categoryName: categoryNames.get(categoryId) ?? 'Uncategorized',
+      categoryName: resolvedCategoryNames.get(categoryId) ?? 'Uncategorized',
       amountMinor,
     })
   );

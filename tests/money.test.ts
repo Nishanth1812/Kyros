@@ -1,6 +1,7 @@
 import { describe, expect, test } from 'bun:test';
 import {
   formatMinorUnits,
+  amountMinorToInput,
   parseAmountToMinorUnits,
   refreshAmountError,
 } from '../src/lib/money';
@@ -27,8 +28,14 @@ describe('money', () => {
       expect(parseAmountToMinorUnits('₹99.99')).toEqual({ ok: true, amountMinor: 9999 });
       expect(parseAmountToMinorUnits('1,234.56')).toEqual({ ok: true, amountMinor: 123456 });
       expect(parseAmountToMinorUnits('₹1,23,456.78')).toEqual({ ok: true, amountMinor: 12345678 });
+      expect(parseAmountToMinorUnits('1,234,567.89')).toEqual({ ok: true, amountMinor: 123456789 });
       expect(parseAmountToMinorUnits('  50  ')).toEqual({ ok: true, amountMinor: 5000 });
     });
+  });
+
+  test('formats minor units exactly for editing', () => {
+    expect(amountMinorToInput(1)).toBe('0.01');
+    expect(amountMinorToInput(Number.MAX_SAFE_INTEGER)).toBe('90071992547409.91');
   });
 
   describe('parseAmountToMinorUnits - invalid/malformed input', () => {

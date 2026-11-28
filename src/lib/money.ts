@@ -19,6 +19,24 @@ const wholeRupeeFormatter = new Intl.NumberFormat(CURRENCY.locale, {
   maximumFractionDigits: 0,
 });
 
+/** Add integer minor units, failing loudly rather than returning a rounded total. */
+export function checkedAdd(left: number, right: number): number {
+  const sum = left + right;
+  if (!Number.isSafeInteger(sum)) {
+    throw new RangeError('Money total exceeds the safe integer range.');
+  }
+  return sum;
+}
+
+/** Render integer minor units as the rupee text the amount field expects. */
+export function amountMinorToInput(amountMinor: number): string {
+  const sign = amountMinor < 0 ? '-' : '';
+  const absolute = Math.abs(amountMinor);
+  const rupees = Math.floor(absolute / 100);
+  const paise = absolute % 100;
+  return `${sign}${rupees}.${String(paise).padStart(2, '0')}`;
+}
+
 /** Format an integer number of paise as an INR amount, e.g. 12345 -> ₹123.45. */
 export function formatMinorUnits(amountMinor: number): string {
   const sign = amountMinor < 0 ? -1 : 1;
@@ -47,7 +65,7 @@ export function parseAmountToMinorUnits(raw: string): AmountParseResult {
   if (cleaned.startsWith('-')) {
     return { ok: false, error: 'Amount cannot be negative.' };
   }
-  if (!/^(?:\d+|\d{1,3}(?:,\d{2})*,\d{3})(?:\.\d{1,2})?$/.test(input)) {
+  if (!/^(?:\d+|\d{1,3}(?:,\d{3})*|\d{1,2}(?:,\d{2})+,\d{3})(?:\.\d{1,2})?$/.test(input)) {
     return { ok: false, error: 'Enter a valid amount, e.g. 125 or 125.50.' };
   }
 

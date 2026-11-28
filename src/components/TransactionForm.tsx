@@ -9,7 +9,7 @@ import {
 } from 'react-native';
 
 import { todayISO } from '../lib/dates';
-import { parseAmountToMinorUnits, refreshAmountError } from '../lib/money';
+import { amountMinorToInput, parseAmountToMinorUnits, refreshAmountError } from '../lib/money';
 import {
   validateTransactionInput,
   type Category,
@@ -53,15 +53,6 @@ function toMessage(error: unknown): string {
   return error instanceof Error && error.message
     ? error.message
     : 'Could not save the transaction. Please try again.';
-}
-
-/** Render integer minor units as the rupee text the amount field expects. */
-function amountMinorToInput(amountMinor: number): string {
-  const sign = amountMinor < 0 ? '-' : '';
-  const absolute = Math.abs(amountMinor);
-  const rupees = Math.floor(absolute / 100);
-  const paise = absolute % 100;
-  return `${sign}${rupees}.${String(paise).padStart(2, '0')}`;
 }
 
 export default function TransactionForm({
