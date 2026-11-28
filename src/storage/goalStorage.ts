@@ -1,4 +1,5 @@
 import { initializeSchema } from './schema';
+import { isValidCalendarDate } from './validation';
 import {
   FinancialGoal,
   GoalStorage,
@@ -82,7 +83,7 @@ export function createGoalStorage(db: SQLiteDatabaseLike): GoalStorage {
       }
 
       const targetDate = input.targetDate ? String(input.targetDate).trim() : null;
-      if (targetDate && !/^\d{4}-\d{2}-\d{2}$/.test(targetDate)) {
+      if (targetDate && !isValidCalendarDate(targetDate)) {
         throw new Error(`Invalid target date format: ${targetDate}`);
       }
 
@@ -156,7 +157,7 @@ export function createGoalStorage(db: SQLiteDatabaseLike): GoalStorage {
       let targetDate = existing.target_date;
       if (input.targetDate !== undefined) {
         targetDate = input.targetDate ? String(input.targetDate).trim() : null;
-        if (targetDate && !/^\d{4}-\d{2}-\d{2}$/.test(targetDate)) {
+        if (targetDate && !isValidCalendarDate(targetDate)) {
           throw new Error(`Invalid target date format: ${targetDate}`);
         }
       }

@@ -92,6 +92,17 @@ describe('Recurring Transactions Engine and Storage', () => {
   });
 
   describe('recurringStorage CRUD and application', () => {
+    test('rejects impossible recurring dates on create and update', async () => {
+      const { db, close } = createBunSqliteAdapter(':memory:');
+      const storage = createRecurringStorage(db);
+      const input = { amountMinor: 100, type: 'expense' as const, categoryId: 1, frequency: 'monthly' as const, nextDueDate: '2026-02-30' };
+      try {
+        await expect(storage.addRecurring(input)).rejects.toThrow();
+        const item = await storage.addRecurring({ ...input, nextDueDate: '2028-02-29' });
+        await expect(storage.updateRecurring(item.id, { nextDueDate: '2026-02-29' })).rejects.toThrow();
+        expect((await storage.listRecurring())[0].nextDueDate).toBe('2028-02-29');
+      } finally { close(); }
+    });
     test('test_recurring_storage_crud_persists_and_updates_timestamps', async () => {
       const { db, close } = createBunSqliteAdapter(':memory:');
       const storage = createRecurringStorage(db);

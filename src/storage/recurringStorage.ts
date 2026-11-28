@@ -1,4 +1,5 @@
 import { calculateNextDueDate } from '../lib/recurringEngine';
+import { isValidCalendarDate } from './validation';
 import { initializeSchema } from './schema';
 import {
   NewRecurringInput,
@@ -102,7 +103,7 @@ export function createRecurringStorage(db: SQLiteDatabaseLike): RecurringStorage
       }
 
       const nextDueDate = String(input.nextDueDate);
-      if (!/^\d{4}-\d{2}-\d{2}$/.test(nextDueDate)) {
+      if (!isValidCalendarDate(nextDueDate)) {
         throw new Error(`Invalid nextDueDate format: ${nextDueDate}`);
       }
 
@@ -182,7 +183,7 @@ export function createRecurringStorage(db: SQLiteDatabaseLike): RecurringStorage
       let nextDueDate = existing.next_due_date;
       if (input.nextDueDate !== undefined) {
         nextDueDate = String(input.nextDueDate);
-        if (!/^\d{4}-\d{2}-\d{2}$/.test(nextDueDate)) {
+        if (!isValidCalendarDate(nextDueDate)) {
           throw new Error(`Invalid nextDueDate format: ${nextDueDate}`);
         }
       }

@@ -70,6 +70,16 @@ describe('Financial Goals and Budget Warning Calculations', () => {
   });
 
   describe('goalStorage CRUD and contribution operations', () => {
+    test('rejects impossible goal dates on create and update', async () => {
+      const { db, close } = createBunSqliteAdapter(':memory:');
+      const storage = createGoalStorage(db);
+      try {
+        await expect(storage.addGoal({ title: 'Goal', targetAmountMinor: 100, targetDate: '2026-02-30' })).rejects.toThrow();
+        const goal = await storage.addGoal({ title: 'Goal', targetAmountMinor: 100, targetDate: '2028-02-29' });
+        await expect(storage.updateGoal(goal.id, { targetDate: '2026-02-29' })).rejects.toThrow();
+        expect((await storage.listGoals())[0].targetDate).toBe('2028-02-29');
+      } finally { close(); }
+    });
     test('test_goal_storage_crud_and_status_transitions', async () => {
       const { db, close } = createBunSqliteAdapter(':memory:');
       const storage = createGoalStorage(db);
