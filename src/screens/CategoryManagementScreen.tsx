@@ -54,9 +54,13 @@ export default function CategoryManagementScreen({ navigation, route }: Props) {
     );
   }, [categories, deletingCategory]);
 
-  const transactionsCountForCategory = (categoryId: number) => {
-    return transactions.filter((t) => t.categoryId === categoryId).length;
-  };
+  const transactionCounts = useMemo(() => {
+    const counts = new Map<number, number>();
+    for (const transaction of transactions) {
+      counts.set(transaction.categoryId, (counts.get(transaction.categoryId) ?? 0) + 1);
+    }
+    return counts;
+  }, [transactions]);
 
   const handleStartRename = (cat: Category) => {
     setEditingCategory(cat);
@@ -102,7 +106,7 @@ export default function CategoryManagementScreen({ navigation, route }: Props) {
 
   const handleConfirmDelete = async () => {
     if (!deletingCategory) return;
-    const txCount = transactionsCountForCategory(deletingCategory.id);
+    const txCount = transactionCounts.get(deletingCategory.id) ?? 0;
     if (txCount > 0 && targetCategoryId === null) {
       setErrorMessage('Please select a target category to reassign existing transactions.');
       return;
@@ -207,7 +211,7 @@ export default function CategoryManagementScreen({ navigation, route }: Props) {
       {/* Category List */}
       <View style={styles.listCard}>
         {filteredCategories.map((cat) => {
-          const txCount = transactionsCountForCategory(cat.id);
+          const txCount = transactionCounts.get(cat.id) ?? 0;
           return (
             <View key={cat.id} style={styles.categoryRow}>
               <View style={styles.categoryInfo}>
