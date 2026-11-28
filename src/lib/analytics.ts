@@ -65,11 +65,17 @@ export function shiftMonth(scope: MonthScope, offsetMonths: number): MonthScope 
 export function calculateMonthAnalytics(
   transactions: Transaction[],
   categories: Category[],
-  scope: MonthScope
+  scope: MonthScope,
+  now: Date = new Date(),
+  categoryMap?: ReadonlyMap<number, Category>
 ): MonthAnalytics {
-  const categoryMap = new Map<number, Category>();
-  for (const cat of categories) {
-    categoryMap.set(cat.id, cat);
+  let resolvedCategoryMap = categoryMap;
+  if (!resolvedCategoryMap) {
+    const builtMap = new Map<number, Category>();
+    for (const cat of categories) {
+      builtMap.set(cat.id, cat);
+    }
+    resolvedCategoryMap = builtMap;
   }
 
   const monthTransactions = transactions.filter(
@@ -91,13 +97,16 @@ export function calculateMonthAnalytics(
   }
 
   const netBalanceMinor = totalIncomeMinor - totalExpenseMinor;
+  const isCurrentMonth =
+    scope.year === now.getFullYear() && scope.month === now.getMonth() + 1;
   const daysInMonth = parseInt(scope.dateTo.split('-')[2], 10);
+  const divisorDays = isCurrentMonth ? Math.max(1, now.getDate()) : daysInMonth;
   const dailyAverageExpenseMinor =
-    totalExpenseMinor > 0 ? Math.round(totalExpenseMinor / daysInMonth) : 0;
+    totalExpenseMinor > 0 ? Math.round(totalExpenseMinor / divisorDays) : 0;
 
   const categoryBreakdown: CategorySpendingBreakdown[] = [];
   for (const [categoryId, amountMinor] of categoryExpenseMap.entries()) {
-    const cat = categoryMap.get(categoryId);
+    const cat = resolvedCategoryMap.get(categoryId);
     const percentage =
       totalExpenseMinor > 0 ? Math.round((amountMinor / totalExpenseMinor) * 100) : 0;
     categoryBreakdown.push({
@@ -137,29 +146,37 @@ export function calculateMultiMonthTrends(
   monthsCount: number = 6,
   referenceDate: Date = new Date()
 ): MonthlyTrendDataPoint[] {
+  const totalsByMonth = new Map<string, { incomeMinor: number; expenseMinor: number }>();
+  for (const tx of transactions) {
+    const key = tx.date.slice(0, 7);
+    let bucket = totalsByMonth.get(key);
+    if (!bucket) {
+      bucket = { incomeMinor: 0, expenseMinor: 0 };
+      totalsByMonth.set(key, bucket);
+    }
+    if (tx.type === 'income') {
+      bucket.incomeMinor += tx.amountMinor;
+    } else if (tx.type === 'expense') {
+      bucket.expenseMinor += tx.amountMinor;
+    }
+  }
+
   const result: MonthlyTrendDataPoint[] = [];
 
   for (let i = monthsCount - 1; i >= 0; i--) {
     const d = new Date(referenceDate.getFullYear(), referenceDate.getMonth() - i, 1);
-    const scope = getMonthScope(d);
+    const year = d.getFullYear();
+    const month = d.getMonth() + 1;
+    const monthKey = `${year}-${String(month).padStart(2, '0')}`;
     const shortLabel = d.toLocaleDateString('en-US', { month: 'short' });
 
-    let incomeMinor = 0;
-    let expenseMinor = 0;
-
-    for (const tx of transactions) {
-      if (tx.date >= scope.dateFrom && tx.date <= scope.dateTo) {
-        if (tx.type === 'income') {
-          incomeMinor += tx.amountMinor;
-        } else if (tx.type === 'expense') {
-          expenseMinor += tx.amountMinor;
-        }
-      }
-    }
+    const bucket = totalsByMonth.get(monthKey);
+    const incomeMinor = bucket?.incomeMinor ?? 0;
+    const expenseMinor = bucket?.expenseMinor ?? 0;
 
     result.push({
-      year: scope.year,
-      month: scope.month,
+      year,
+      month,
       label: shortLabel,
       incomeMinor,
       expenseMinor,
