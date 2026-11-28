@@ -122,7 +122,7 @@ async function budgetTableCount(db: Parameters<typeof initializeSchema>[0]) {
 
 describe('schema initialization', () => {
   test('creates all indexes with a single-statement executor and repairs existing databases', async () => {
-    const { db: raw, close } = createBunSqliteAdapter(':memory:');
+    const { rawDb: raw, close } = createBunSqliteAdapter(':memory:');
     const db = {
       execAsync: (sql: string) => raw.execAsync(sql.split(';')[0]),
       runAsync: raw.runAsync.bind(raw),

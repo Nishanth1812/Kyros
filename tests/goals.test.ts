@@ -252,18 +252,18 @@ describe('Financial Goals and Budget Warning Calculations', () => {
     });
 
     test('the BEGIN/COMMIT fallback rolls back the deletion when the marker write fails', async () => {
-      const { db: full, close } = createBunSqliteAdapter(':memory:');
+      const { db: full, rawDb, close } = createBunSqliteAdapter(':memory:');
       // Omitting withTransactionAsync forces the manual BEGIN/COMMIT path.
       const db: SQLiteDatabaseLike = {
-        execAsync: (sql) => full.execAsync(sql),
+        execAsync: (sql) => rawDb.execAsync(sql),
         runAsync: (sql, ...params) => {
           if (sql.includes('INSERT INTO deleted_tombstones')) {
             throw new Error('marker write failed');
           }
-          return full.runAsync(sql, ...params);
+          return rawDb.runAsync(sql, ...params);
         },
-        getAllAsync: (sql, ...params) => full.getAllAsync(sql, ...params),
-        getFirstAsync: (sql, ...params) => full.getFirstAsync(sql, ...params),
+        getAllAsync: (sql, ...params) => rawDb.getAllAsync(sql, ...params),
+        getFirstAsync: (sql, ...params) => rawDb.getFirstAsync(sql, ...params),
       };
       const storage = createGoalStorage(db);
       try {

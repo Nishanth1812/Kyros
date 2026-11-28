@@ -103,8 +103,7 @@ describe('shared SQLite transaction isolation', () => {
   });
 
   test('a failed transaction rolls back only its own writes', async () => {
-    const { db: sqlite, close } = createBunSqliteAdapter(':memory:');
-    const db = createSerializedDatabase(sqlite);
+    const { db, close } = createBunSqliteAdapter(':memory:');
     try {
       await db.execAsync('CREATE TABLE items (v TEXT);');
       await db.runAsync("INSERT INTO items (v) VALUES ('before');");
@@ -204,8 +203,7 @@ describe('shared SQLite transaction isolation', () => {
 /** These exercise the production wiring: storages over a serialized connection. */
 describe('transaction isolation through real storages', () => {
   test('concurrent saves to the same budget scope both succeed', async () => {
-    const { db: sqlite, close } = createBunSqliteAdapter(':memory:');
-    const db = createSerializedDatabase(sqlite);
+    const { db, close } = createBunSqliteAdapter(':memory:');
     try {
       const storage = createBudgetStorage(db);
       await storage.initialize();
@@ -219,8 +217,7 @@ describe('transaction isolation through real storages', () => {
   });
 
   test('concurrent transaction edits advance the update timestamp', async () => {
-    const { db: sqlite, close } = createBunSqliteAdapter(':memory:');
-    const db = createSerializedDatabase(sqlite);
+    const { db, close } = createBunSqliteAdapter(':memory:');
     try {
       const storage = createTransactionStorage(db);
       const input = { type: 'expense' as const, amountMinor: 100, date: '2026-01-01', categoryId: 1 };
@@ -302,7 +299,7 @@ describe('transaction isolation through real storages', () => {
     } finally { close(); }
   });
   test('backup reads a consistent snapshot when a write arrives mid-export', async () => {
-    const { db: sqlite, close } = createBunSqliteAdapter(':memory:');
+    const { rawDb: sqlite, close } = createBunSqliteAdapter(':memory:');
     let reached!: () => void;
     const readReached = new Promise<void>((resolve) => { reached = resolve; });
     let release!: () => void;
@@ -331,8 +328,7 @@ describe('transaction isolation through real storages', () => {
     } finally { close(); }
   });
   test('concurrent recurring applications advance from distinct due dates', async () => {
-    const { db: sqlite, close } = createBunSqliteAdapter(':memory:');
-    const db = createSerializedDatabase(sqlite);
+    const { db, close } = createBunSqliteAdapter(':memory:');
     try {
       const storage = createRecurringStorage(db);
       const recurring = await storage.addRecurring({ type: 'expense', amountMinor: 100,
@@ -343,7 +339,7 @@ describe('transaction isolation through real storages', () => {
     } finally { close(); }
   });
   test('an unrelated write cannot enter a storage transaction gap', async () => {
-    const { db: sqlite, close } = createBunSqliteAdapter(':memory:');
+    const { rawDb: sqlite, close } = createBunSqliteAdapter(':memory:');
     let reached!: () => void;
     const reachedGate = new Promise<void>((resolve) => { reached = resolve; });
     let release!: () => void;
@@ -391,8 +387,7 @@ describe('transaction isolation through real storages', () => {
   }, 5000);
 
   test('every storage transaction path completes without deadlocking the gate', async () => {
-    const { db: sqlite, close } = createBunSqliteAdapter(':memory:');
-    const db = createSerializedDatabase(sqlite);
+    const { db, close } = createBunSqliteAdapter(':memory:');
     try {
       await initializeSchema(db);
 

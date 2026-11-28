@@ -1,6 +1,5 @@
 import { describe, expect, test } from 'bun:test';
 import { createBunSqliteAdapter } from './helpers/bunSqliteAdapter';
-import { createSerializedDatabase } from '../src/storage/transaction';
 import { createCategoryStorage } from '../src/storage/categoryStorage';
 import { createGoalStorage } from '../src/storage/goalStorage';
 import { createRecurringStorage } from '../src/storage/recurringStorage';
@@ -9,15 +8,14 @@ import { CategoryValidationError } from '../src/storage/types';
 
 /**
  * These tests run storages over the same connection shape production uses:
- * createSerializedDatabase around a real bun:sqlite database. Each read of a
+ * the production createSerializedDatabase wrapper around a real bun:sqlite database. Each read of a
  * row that is later written back must share one transaction with the write;
  * otherwise a competing operation queued between the two statements silently
  * loses one of the two effects. A deadlock (using the outer `db` inside a
  * transaction task) shows up here as a timeout rather than a hang.
  */
 function setup() {
-  const { db: sqlite, close } = createBunSqliteAdapter(':memory:');
-  return { db: createSerializedDatabase(sqlite), close };
+  return createBunSqliteAdapter(':memory:');
 }
 
 describe('concurrent storage updates over the serialized connection', () => {
