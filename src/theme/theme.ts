@@ -76,44 +76,30 @@ export const lightColors: ThemeColors = {
 /**
  * Dark palette.
  *
- * Deviations from the design-spec table:
- * - `textSecondary` `#94A3B8` (slate-400) reaches only 5.70:1 on the dark
- *   `surface`, so it is lifted to `#B7C3D3` (8.19:1 on surface, 10.0:1 on
- *   background).
- * - `primary` `#3B82F6` reaches only 3.98:1 on the dark `surface`, which is
- *   too weak for tinted labels and for `onPrimary` text on a primary button;
- *   `#60A5FA` (blue-400) gives 5.75:1 on surface, 7.0:1 on background, and
- *   7.0:1 for the dark `onPrimary` it carries.
- * - `border` `#334155` is identical to `surfaceElevated` and only 1.41:1 on
- *   `surface`, effectively invisible; `#475569` restores a readable edge.
- * - `expense` `#EF4444` reaches only 3.89:1 on the dark `surface`, so it uses
- *   `#F87171` (5.29:1). `income` `#22C55E` already clears AA at 6.42:1.
- * - `danger` is the error foreground: `#FCA5A5` on `errorBackground`
- *   `#3B1418` reads at 8.5:1.
- * - `subtleGreen`/`subtleRed` are dark tints of the same hues so selected
- *   chips and error banners do not glow white in dark mode.
+ * The OLED canvas is pure black, with charcoal for cards and raised surfaces.
+ * Text and semantic foreground colors remain high-contrast on each surface.
  */
 export const darkColors: ThemeColors = {
-  background: '#0F172A',
-  surface: '#1E293B',
-  surfaceElevated: '#334155',
+  background: '#000000',
+  surface: '#111315',
+  surfaceElevated: '#1D2126',
   textPrimary: '#F8FAFC',
-  textSecondary: '#B7C3D3',
-  border: '#475569',
+  textSecondary: '#C0CAD5',
+  border: '#66717F',
   primary: '#60A5FA',
   expense: '#F87171',
-  income: '#22C55E',
-  warning: '#F59E0B',
+  income: '#4ADE80',
+  warning: '#FBBF24',
 
   text: '#F8FAFC',
-  textMuted: '#B7C3D3',
+  textMuted: '#C0CAD5',
   danger: '#FCA5A5',
-  onPrimary: '#0F172A',
-  subtleGreen: '#12283D',
-  subtleRed: '#3B1418',
-  subtleWarning: '#3B2D14',
-  errorBackground: '#3B1418',
-  accent: '#F59E0B',
+  onPrimary: '#0B1220',
+  subtleGreen: '#10251A',
+  subtleRed: '#2B1418',
+  subtleWarning: '#2A210F',
+  errorBackground: '#301417',
+  accent: '#FBBF24',
   primaryDark: '#93C5FD',
 };
 
