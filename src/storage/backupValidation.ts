@@ -45,14 +45,17 @@ function isNonNegativeInt(value: unknown): value is number {
   return typeof value === 'number' && Number.isInteger(value) && value >= 0;
 }
 
+export interface ValidatedBackupWithMeta {
+  backup: KyrosBackupV2;
+  sourceVersion: 1 | 2;
+}
+
 /**
  * Accept a Kyros 0.4/0.5 (`KyrosBackupV1`) or Kyros 0.6 (`KyrosBackupV2`)
- * backup and normalize it to V2. Missing V2 fields are seeded exactly as the
- * restore path expects: `isArchived = false`, `updatedAt = createdAt` for
- * transactions (0 for rows that never carried a timestamp), and empty
- * recurring/goals/tombstones lists.
+ * backup and normalize it to V2, returning both the normalized payload and its
+ * original schema version so callers never need to parse JSON twice.
  */
-export function validateBackupPayload(raw: unknown): KyrosBackupV2 {
+export function validateBackupPayloadWithMeta(raw: unknown): ValidatedBackupWithMeta {
   let parsed: any = raw;
   if (typeof raw === 'string') {
     try {
@@ -75,6 +78,7 @@ export function validateBackupPayload(raw: unknown): KyrosBackupV2 {
       `Unsupported backup version: ${parsed.meta.version}. Only versions 1 and 2 are supported.`
     );
   }
+  const sourceVersion: 1 | 2 = parsed.meta.version;
 
   if (!parsed.data || typeof parsed.data !== 'object' || Array.isArray(parsed.data)) {
     throw new BackupValidationError('Invalid backup format: Missing backup data.');
@@ -434,18 +438,29 @@ export function validateBackupPayload(raw: unknown): KyrosBackupV2 {
   }
 
   return {
-    meta: {
-      version: 2,
-      appVersion: String(parsed.meta.appVersion ?? '0.4.0'),
-      exportedAt: String(parsed.meta.exportedAt ?? new Date().toISOString()),
-    },
-    data: {
-      categories: validatedCategories,
-      transactions: validatedTransactions,
-      budgets: validatedBudgets,
-      recurring: validatedRecurring,
-      goals: validatedGoals,
-      tombstones: validatedTombstones,
+    sourceVersion,
+    backup: {
+      meta: {
+        version: 2,
+        appVersion: String(parsed.meta.appVersion ?? '0.4.0'),
+        exportedAt: String(parsed.meta.exportedAt ?? new Date().toISOString()),
+      },
+      data: {
+        categories: validatedCategories,
+        transactions: validatedTransactions,
+        budgets: validatedBudgets,
+        recurring: validatedRecurring,
+        goals: validatedGoals,
+        tombstones: validatedTombstones,
+      },
     },
   };
+}
+
+/**
+ * Accept a Kyros 0.4/0.5 (`KyrosBackupV1`) or Kyros 0.6 (`KyrosBackupV2`)
+ * backup and normalize it to V2.
+ */
+export function validateBackupPayload(raw: unknown): KyrosBackupV2 {
+  return validateBackupPayloadWithMeta(raw).backup;
 }

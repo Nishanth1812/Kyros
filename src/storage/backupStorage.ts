@@ -1,5 +1,5 @@
 import packageJson from '../../package.json';
-import { validateBackupPayload } from './backupValidation';
+import { validateBackupPayloadWithMeta } from './backupValidation';
 import { BUILTIN_CATEGORIES } from './schema';
 import { withAtomicTransaction } from './transaction';
 import {
@@ -12,6 +12,7 @@ import {
   KyrosBackupV2,
   RestoreResult,
   SQLiteDatabaseLike,
+  SQLiteValue,
   TransactionType,
 } from './types';
 
@@ -183,6 +184,30 @@ export async function exportBackupData(
   });
 }
 
+/** SQLite caps bound host parameters at 999 per statement; keep chunks well below it. */
+const MAX_SQLITE_BIND_PARAMS = 800;
+
+async function insertInChunks<T>(
+  tx: SQLiteDatabaseLike,
+  prefixSql: string,
+  rowPlaceholder: string,
+  columnsPerRow: number,
+  rows: ReadonlyArray<T>,
+  mapRow: (row: T) => SQLiteValue[]
+): Promise<void> {
+  if (rows.length === 0) return;
+  const chunkSize = Math.max(1, Math.floor(MAX_SQLITE_BIND_PARAMS / columnsPerRow));
+  for (let start = 0; start < rows.length; start += chunkSize) {
+    const chunk = rows.slice(start, start + chunkSize);
+    const placeholders = chunk.map(() => rowPlaceholder).join(', ');
+    const params: SQLiteValue[] = [];
+    for (const item of chunk) {
+      params.push(...mapRow(item));
+    }
+    await tx.runAsync(`${prefixSql} VALUES ${placeholders};`, ...params);
+  }
+}
+
 /**
  * Replace the local database with a V1 or V2 backup. The whole replacement is
  * one transaction, so a failure leaves the previous data untouched.
@@ -191,7 +216,7 @@ export async function restoreBackupData(
   db: SQLiteDatabaseLike,
   rawBackup: unknown
 ): Promise<RestoreResult> {
-  const validated = validateBackupPayload(rawBackup);
+  const { backup: validated, sourceVersion } = validateBackupPayloadWithMeta(rawBackup);
   const { categories, transactions, budgets, recurring, goals, tombstones } = validated.data;
   const now = Date.now();
 
@@ -205,24 +230,29 @@ export async function restoreBackupData(
     await tx.execAsync('DELETE FROM categories;');
 
     // Insert categories with original IDs to maintain integrity.
-    for (const cat of categories) {
-      await tx.runAsync(
-        `INSERT INTO categories (id, type, name, is_builtin, is_archived, updated_at)
-         VALUES (?, ?, ?, ?, ?, ?);`,
+    await insertInChunks(
+      tx,
+      'INSERT INTO categories (id, type, name, is_builtin, is_archived, updated_at)',
+      '(?, ?, ?, ?, ?, ?)',
+      6,
+      categories,
+      (cat) => [
         cat.id,
         cat.type,
         cat.name,
         cat.isBuiltin ? 1 : 0,
         cat.isArchived ? 1 : 0,
-        cat.updatedAt > 0 ? cat.updatedAt : now
-      );
-    }
+        cat.updatedAt > 0 ? cat.updatedAt : now,
+      ]
+    );
 
-    for (const record of transactions) {
-      await tx.runAsync(
-        `INSERT INTO transactions
-           (id, type, amount_minor, date, description, created_at, category_id, updated_at)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?);`,
+    await insertInChunks(
+      tx,
+      'INSERT INTO transactions (id, type, amount_minor, date, description, created_at, category_id, updated_at)',
+      '(?, ?, ?, ?, ?, ?, ?, ?)',
+      8,
+      transactions,
+      (record) => [
         record.id,
         record.type,
         record.amountMinor,
@@ -230,26 +260,26 @@ export async function restoreBackupData(
         record.description,
         record.createdAt,
         record.categoryId,
-        record.updatedAt
-      );
-    }
+        record.updatedAt,
+      ]
+    );
 
-    for (const b of budgets) {
-      await tx.runAsync(
-        'INSERT INTO budgets (id, category_id, amount_minor, updated_at) VALUES (?, ?, ?, ?);',
-        b.id,
-        b.categoryId,
-        b.amountMinor,
-        b.updatedAt > 0 ? b.updatedAt : now
-      );
-    }
+    await insertInChunks(
+      tx,
+      'INSERT INTO budgets (id, category_id, amount_minor, updated_at)',
+      '(?, ?, ?, ?)',
+      4,
+      budgets,
+      (b) => [b.id, b.categoryId, b.amountMinor, b.updatedAt > 0 ? b.updatedAt : now]
+    );
 
-    for (const rec of recurring) {
-      await tx.runAsync(
-        `INSERT INTO recurring_transactions
-           (id, amount_minor, type, category_id, description, frequency, next_due_date,
-            is_active, created_at, updated_at)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?);`,
+    await insertInChunks(
+      tx,
+      'INSERT INTO recurring_transactions (id, amount_minor, type, category_id, description, frequency, next_due_date, is_active, created_at, updated_at)',
+      '(?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
+      10,
+      recurring,
+      (rec) => [
         rec.id,
         rec.amountMinor,
         rec.type,
@@ -259,16 +289,17 @@ export async function restoreBackupData(
         rec.nextDueDate,
         rec.isActive ? 1 : 0,
         rec.createdAt,
-        rec.updatedAt
-      );
-    }
+        rec.updatedAt,
+      ]
+    );
 
-    for (const goal of goals) {
-      await tx.runAsync(
-        `INSERT INTO financial_goals
-           (id, title, target_amount_minor, current_saved_minor, target_date, status,
-            created_at, updated_at)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?);`,
+    await insertInChunks(
+      tx,
+      'INSERT INTO financial_goals (id, title, target_amount_minor, current_saved_minor, target_date, status, created_at, updated_at)',
+      '(?, ?, ?, ?, ?, ?, ?, ?)',
+      8,
+      goals,
+      (goal) => [
         goal.id,
         goal.title,
         goal.targetAmountMinor,
@@ -276,37 +307,40 @@ export async function restoreBackupData(
         goal.targetDate,
         goal.status,
         goal.createdAt,
-        goal.updatedAt
-      );
-    }
+        goal.updatedAt,
+      ]
+    );
 
-    for (const tombstone of tombstones) {
-      await tx.runAsync(
-        'INSERT INTO deleted_tombstones (id, entity_type, entity_id, deleted_at) VALUES (?, ?, ?, ?);',
+    await insertInChunks(
+      tx,
+      'INSERT INTO deleted_tombstones (id, entity_type, entity_id, deleted_at)',
+      '(?, ?, ?, ?)',
+      4,
+      tombstones,
+      (tombstone) => [
         tombstone.id,
         tombstone.entityType,
         tombstone.entityId,
-        tombstone.deletedAt
-      );
-    }
+        tombstone.deletedAt,
+      ]
+    );
 
     // Older backups predate editable built-in categories.
-    const originalBackup = typeof rawBackup === 'string' ? JSON.parse(rawBackup) : rawBackup;
-    if ((originalBackup as { meta: { version: number } }).meta.version === 1) {
+    if (sourceVersion === 1 && BUILTIN_CATEGORIES.length > 0) {
+      const unionSelects = BUILTIN_CATEGORIES.map(() => 'SELECT ? AS type, ? AS name').join(' UNION ALL ');
+      const seedParams: SQLiteValue[] = [now];
       for (const { type, name } of BUILTIN_CATEGORIES) {
-        await tx.runAsync(
-          `INSERT INTO categories (type, name, is_builtin, is_archived, updated_at)
-         SELECT ?, ?, 1, 0, ?
-         WHERE NOT EXISTS (
-           SELECT 1 FROM categories WHERE type = ? AND name = ? COLLATE NOCASE
-         );`,
-          type,
-          name,
-          now,
-          type,
-          name
-        );
+        seedParams.push(type, name);
       }
+      await tx.runAsync(
+        `INSERT INTO categories (type, name, is_builtin, is_archived, updated_at)
+         SELECT seed.type, seed.name, 1, 0, ?
+         FROM (${unionSelects}) AS seed
+         WHERE NOT EXISTS (
+           SELECT 1 FROM categories c WHERE c.type = seed.type AND c.name = seed.name COLLATE NOCASE
+         );`,
+        ...seedParams
+      );
     }
   };
 

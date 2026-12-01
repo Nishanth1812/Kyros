@@ -307,4 +307,19 @@ describe('syncEngine (draft)', () => {
       expect(delta.changes.categories.some((item) => item.id === category!.id && item.updatedAt > 0)).toBe(true);
     } finally { close(); }
   });
+
+  it('rejects tombstones with unknown entityType instead of ignoring them', async () => {
+    const { db, close } = createBunSqliteAdapter();
+    try {
+      await initializeSchema(db);
+      const delta = {
+        version: 1,
+        clientTimestamp: 3000,
+        sinceTimestamp: 0,
+        changes: { transactions: [], categories: [], budgets: [], goals: [], recurring: [] },
+        tombstones: [{ id: 1, entityType: 'transactions', entityId: 7, deletedAt: 2000 }],
+      } as unknown as KyrosSyncDeltaV1;
+      await expect(applySyncDelta(db, delta)).rejects.toThrow(/unknown entityType/i);
+    } finally { close(); }
+  });
 });
