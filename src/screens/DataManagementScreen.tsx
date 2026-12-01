@@ -23,7 +23,7 @@ import { validateBackupPayload } from '../storage/backupValidation';
 import type { SyncStorageInfo } from '../storage/types';
 import { responsivePageContentStyle, touchTargetStyle } from '../theme/layout';
 import { useTheme, useThemedStyles } from '../theme/ThemeContext';
-import { type ThemeColors, elevation, fontSize, radius, spacing } from '../theme/theme';
+import { type ThemeColors, fontSize, fontWeight, radius, spacing } from '../theme/theme';
 
 type Navigation = NativeStackNavigationProp<RootStackParamList, 'Data'>;
 
@@ -251,9 +251,12 @@ export default function DataManagementScreen() {
 
       {/* Sync Readiness Card */}
       <View style={styles.card}>
-        <Text style={styles.cardTitle} accessibilityRole="header">
-          Sync Readiness (Local Only)
-        </Text>
+        <View style={styles.cardHeading}>
+          <Text style={styles.cardTitle} accessibilityRole="header">
+            Sync Readiness
+          </Text>
+          <View style={styles.statusBadge}><Text style={styles.statusText}>● Offline</Text></View>
+        </View>
         <Text style={styles.cardSubtitle}>
           Offline-first delta engine status. No network transport is configured; local
           SQLite remains the source of truth.
@@ -325,7 +328,7 @@ export default function DataManagementScreen() {
           accessibilityHint="Saves a JSON backup file to your device via the file manager"
         >
           {isExporting ? (
-            <ActivityIndicator color={colors.surface} />
+            <ActivityIndicator color={colors.onPrimary} />
           ) : (
             <Text style={styles.primaryButtonText}>Export Local Backup</Text>
           )}
@@ -404,11 +407,26 @@ const createStyles = (colors: ThemeColors) => StyleSheet.create({
   },
   card: {
     backgroundColor: colors.surface,
-    borderRadius: radius.lg,
-    padding: spacing.lg,
+    borderRadius: radius.xl,
+    padding: spacing.xl,
     marginBottom: spacing.md,
-    ...elevation,
+    borderWidth: StyleSheet.hairlineWidth,
+    borderColor: colors.border,
   },
+  cardHeading: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    flexWrap: 'wrap',
+    gap: spacing.sm,
+  },
+  statusBadge: {
+    backgroundColor: colors.subtleGreen,
+    borderRadius: radius.pill,
+    paddingHorizontal: spacing.md,
+    paddingVertical: spacing.xs,
+  },
+  statusText: { color: colors.income, fontSize: fontSize.caption, fontWeight: fontWeight.bold },
   cardTitle: {
     fontSize: fontSize.heading,
     fontWeight: '700',
@@ -416,9 +434,10 @@ const createStyles = (colors: ThemeColors) => StyleSheet.create({
     marginBottom: spacing.xs,
   },
   cardSubtitle: {
-    fontSize: fontSize.caption,
-    color: colors.textMuted,
-    marginBottom: spacing.md,
+    fontSize: fontSize.small,
+    color: colors.textSecondary,
+    lineHeight: 20,
+    marginBottom: spacing.lg,
   },
   actionTitle: {
     fontSize: fontSize.heading,
@@ -447,7 +466,7 @@ const createStyles = (colors: ThemeColors) => StyleSheet.create({
   statValue: {
     fontSize: fontSize.title,
     fontWeight: '700',
-    color: colors.primary,
+    color: colors.textPrimary,
   },
   statLabel: {
     fontSize: fontSize.caption,
@@ -482,10 +501,9 @@ const createStyles = (colors: ThemeColors) => StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     paddingHorizontal: spacing.md,
-    ...elevation,
   },
   primaryButtonText: {
-    color: colors.surface,
+    color: colors.onPrimary,
     fontSize: fontSize.body,
     fontWeight: '700',
   },
