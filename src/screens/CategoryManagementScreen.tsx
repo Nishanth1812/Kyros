@@ -17,7 +17,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import ScreenHeader from '../components/ScreenHeader';
 import type { RootStackParamList } from '../navigation/types';
 import { useTransactions } from '../state/TransactionsContext';
-import { responsivePageContentStyle } from '../theme/layout';
+import { responsivePageContentStyle, touchTargetStyle } from '../theme/layout';
 import type { Category, TransactionType } from '../storage/types';
 import { useTheme, useThemedStyles } from '../theme/ThemeContext';
 import { type ThemeColors, elevation, fontSize, radius, spacing } from '../theme/theme';
@@ -432,6 +432,7 @@ const createStyles = (colors: ThemeColors) => StyleSheet.create({
     backgroundColor: colors.background,
   },
   backButton: {
+    ...touchTargetStyle,
     alignSelf: 'flex-start',
     minHeight: 48,
     minWidth: 48,
@@ -450,6 +451,7 @@ const createStyles = (colors: ThemeColors) => StyleSheet.create({
     marginBottom: spacing.md,
   },
   typeChip: {
+    ...touchTargetStyle,
     flex: 1,
     minHeight: 48,
     justifyContent: 'center',
@@ -473,6 +475,7 @@ const createStyles = (colors: ThemeColors) => StyleSheet.create({
     fontWeight: '700',
   },
   addButton: {
+    ...touchTargetStyle,
     minHeight: 48,
     backgroundColor: colors.surface,
     borderWidth: 1,
@@ -556,6 +559,7 @@ const createStyles = (colors: ThemeColors) => StyleSheet.create({
     gap: spacing.sm,
   },
   actionBtn: {
+    ...touchTargetStyle,
     minHeight: 52,
     minWidth: 52,
     justifyContent: 'center',
@@ -576,6 +580,7 @@ const createStyles = (colors: ThemeColors) => StyleSheet.create({
     tintColor: colors.textSecondary,
   },
   unarchiveBtn: {
+    ...touchTargetStyle,
     backgroundColor: colors.subtleGreen,
     borderColor: colors.income,
   },
@@ -623,6 +628,7 @@ const createStyles = (colors: ThemeColors) => StyleSheet.create({
     marginBottom: spacing.md,
   },
   pickerItem: {
+    ...touchTargetStyle,
     minHeight: 48,
     justifyContent: 'center',
     paddingHorizontal: spacing.md,
@@ -652,6 +658,7 @@ const createStyles = (colors: ThemeColors) => StyleSheet.create({
     marginTop: spacing.sm,
   },
   modalBtn: {
+    ...touchTargetStyle,
     minHeight: 48,
     minWidth: 80,
     justifyContent: 'center',
@@ -660,6 +667,7 @@ const createStyles = (colors: ThemeColors) => StyleSheet.create({
     borderRadius: radius.md,
   },
   cancelBtn: {
+    ...touchTargetStyle,
     backgroundColor: colors.surfaceElevated,
   },
   cancelBtnText: {
@@ -668,6 +676,7 @@ const createStyles = (colors: ThemeColors) => StyleSheet.create({
     color: colors.textMuted,
   },
   saveBtn: {
+    ...touchTargetStyle,
     backgroundColor: colors.primary,
   },
   saveBtnText: {
@@ -676,6 +685,7 @@ const createStyles = (colors: ThemeColors) => StyleSheet.create({
     color: colors.onPrimary,
   },
   dangerBtn: {
+    ...touchTargetStyle,
     backgroundColor: colors.expense,
   },
   dangerBtnText: {

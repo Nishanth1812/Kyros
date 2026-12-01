@@ -21,7 +21,7 @@ import { formatMinorUnits, parseAmountToMinorUnits } from '../lib/money';
 import type { RootStackParamList } from '../navigation/types';
 import type { FinancialGoal } from '../storage/types';
 import { useTransactions } from '../state/TransactionsContext';
-import { responsivePageContentStyle } from '../theme/layout';
+import { responsivePageContentStyle, touchTargetStyle } from '../theme/layout';
 import { useTheme, useThemedStyles } from '../theme/ThemeContext';
 import { type ThemeColors, elevation, fontSize, radius, spacing } from '../theme/theme';
 
@@ -487,6 +487,7 @@ const createStyles = (colors: ThemeColors) => StyleSheet.create({
     backgroundColor: colors.background,
   },
   backButton: {
+    ...touchTargetStyle,
     alignSelf: 'flex-start',
     minHeight: 48,
     minWidth: 48,
@@ -500,6 +501,7 @@ const createStyles = (colors: ThemeColors) => StyleSheet.create({
     color: colors.primary,
   },
   createButton: {
+    ...touchTargetStyle,
     minHeight: 48,
     backgroundColor: colors.primary,
     borderRadius: radius.md,
@@ -604,6 +606,7 @@ const createStyles = (colors: ThemeColors) => StyleSheet.create({
     marginTop: spacing.sm,
   },
   modalButton: {
+    ...touchTargetStyle,
     minHeight: 48,
     minWidth: 80,
     justifyContent: 'center',
@@ -612,6 +615,7 @@ const createStyles = (colors: ThemeColors) => StyleSheet.create({
     borderRadius: radius.md,
   },
   cancelButton: {
+    ...touchTargetStyle,
     backgroundColor: colors.background,
     borderWidth: 1,
     borderColor: colors.border,
@@ -622,6 +626,7 @@ const createStyles = (colors: ThemeColors) => StyleSheet.create({
     color: colors.textMuted,
   },
   saveButton: {
+    ...touchTargetStyle,
     backgroundColor: colors.primary,
   },
   saveButtonPressed: {
@@ -636,6 +641,7 @@ const createStyles = (colors: ThemeColors) => StyleSheet.create({
     opacity: 0.7,
   },
   pressed: {
+    ...touchTargetStyle,
     opacity: 0.7,
   },
 });

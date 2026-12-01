@@ -20,7 +20,7 @@ import { formatFrequency } from '../lib/recurringEngine';
 import type { RootStackParamList } from '../navigation/types';
 import { useTransactions } from '../state/TransactionsContext';
 import type { RecurringFrequency, RecurringTransaction, TransactionType } from '../storage/types';
-import { responsivePageContentStyle } from '../theme/layout';
+import { responsivePageContentStyle, touchTargetStyle } from '../theme/layout';
 import { useTheme, useThemedStyles } from '../theme/ThemeContext';
 import { type ThemeColors, elevation, fontSize, radius, spacing } from '../theme/theme';
 
@@ -391,6 +391,7 @@ const createStyles = (colors: ThemeColors) => StyleSheet.create({
     backgroundColor: colors.background,
   },
   backButton: {
+    ...touchTargetStyle,
     alignSelf: 'flex-start',
     minHeight: 48,
     minWidth: 48,
@@ -404,6 +405,7 @@ const createStyles = (colors: ThemeColors) => StyleSheet.create({
     color: colors.primary,
   },
   createButton: {
+    ...touchTargetStyle,
     minHeight: 48,
     backgroundColor: colors.primary,
     borderRadius: radius.md,
@@ -535,6 +537,7 @@ const createStyles = (colors: ThemeColors) => StyleSheet.create({
     paddingTop: spacing.sm,
   },
   cardBtn: {
+    ...touchTargetStyle,
     flex: 1,
     minHeight: 48,
     borderRadius: radius.md,
@@ -543,6 +546,7 @@ const createStyles = (colors: ThemeColors) => StyleSheet.create({
     paddingHorizontal: spacing.sm,
   },
   applyBtn: {
+    ...touchTargetStyle,
     backgroundColor: colors.subtleWarning,
     borderWidth: 1,
     borderColor: colors.warning,
@@ -553,6 +557,7 @@ const createStyles = (colors: ThemeColors) => StyleSheet.create({
     fontWeight: '700',
   },
   secondaryBtn: {
+    ...touchTargetStyle,
     backgroundColor: colors.surfaceElevated,
     borderWidth: 1,
     borderColor: colors.border,
@@ -563,6 +568,7 @@ const createStyles = (colors: ThemeColors) => StyleSheet.create({
     fontWeight: '600',
   },
   dangerBtn: {
+    ...touchTargetStyle,
     backgroundColor: colors.subtleRed,
     borderWidth: 1,
     borderColor: colors.expense,
@@ -600,6 +606,7 @@ const createStyles = (colors: ThemeColors) => StyleSheet.create({
     marginBottom: spacing.md,
   },
   typeSelectBtn: {
+    ...touchTargetStyle,
     flex: 1,
     minHeight: 48,
     justifyContent: 'center',
@@ -645,6 +652,7 @@ const createStyles = (colors: ThemeColors) => StyleSheet.create({
     marginBottom: spacing.md,
   },
   freqChip: {
+    ...touchTargetStyle,
     minHeight: 48,
     paddingHorizontal: spacing.md,
     justifyContent: 'center',
@@ -674,6 +682,7 @@ const createStyles = (colors: ThemeColors) => StyleSheet.create({
     marginBottom: spacing.md,
   },
   categoryChip: {
+    ...touchTargetStyle,
     minHeight: 48,
     paddingHorizontal: spacing.md,
     justifyContent: 'center',
@@ -707,6 +716,7 @@ const createStyles = (colors: ThemeColors) => StyleSheet.create({
     marginTop: spacing.md,
   },
   modalBtn: {
+    ...touchTargetStyle,
     minHeight: 48,
     minWidth: 80,
     justifyContent: 'center',
@@ -715,6 +725,7 @@ const createStyles = (colors: ThemeColors) => StyleSheet.create({
     borderRadius: radius.md,
   },
   modalCancelBtn: {
+    ...touchTargetStyle,
     backgroundColor: colors.surfaceElevated,
   },
   modalCancelBtnText: {
@@ -723,6 +734,7 @@ const createStyles = (colors: ThemeColors) => StyleSheet.create({
     color: colors.textMuted,
   },
   modalSaveBtn: {
+    ...touchTargetStyle,
     backgroundColor: colors.primary,
   },
   modalSaveBtnText: {

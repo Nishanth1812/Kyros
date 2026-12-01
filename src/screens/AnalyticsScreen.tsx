@@ -287,6 +287,7 @@ const createStyles = (colors: ThemeColors) => StyleSheet.create({
     marginTop: 2,
   },
   closeButton: {
+    ...touchTargetStyle,
     minHeight: 48,
     minWidth: 48,
     alignItems: 'center',
@@ -316,6 +317,7 @@ const createStyles = (colors: ThemeColors) => StyleSheet.create({
     ...elevation,
   },
   navButton: {
+    ...touchTargetStyle,
     minHeight: 48,
     minWidth: 48,
     alignItems: 'center',
@@ -345,6 +347,7 @@ const createStyles = (colors: ThemeColors) => StyleSheet.create({
     color: colors.text,
   },
   todayPill: {
+   ...touchTargetStyle,
     ...touchTargetStyle,
     marginTop: 4,
     backgroundColor: colors.subtleGreen,

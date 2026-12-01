@@ -12,6 +12,10 @@ const auditedFiles = [
   'src/screens/BudgetsScreen.tsx',
   'src/screens/DataManagementScreen.tsx',
   'src/screens/SettingsScreen.tsx',
+  'src/screens/AnalyticsScreen.tsx',
+  'src/screens/FinancialGoalsScreen.tsx',
+  'src/screens/RecurringTransactionsScreen.tsx',
+  'src/screens/CategoryManagementScreen.tsx',
   'src/components/ScreenHeader.tsx',
   'src/components/TransactionForm.tsx',
 ];
