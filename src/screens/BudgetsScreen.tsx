@@ -53,7 +53,6 @@ function BudgetProgressDetails({
   label: string;
 }) {
   const styles = useThemedStyles(createStyles);
-  const { colors } = useTheme();
   const threshold = getBudgetThreshold(progress);
   const percent = Math.min(100, threshold.percentUsed);
   const status =
@@ -298,32 +297,10 @@ export default function BudgetsScreen() {
     >
       <ScreenHeader
         title="Budgets"
-        subtitle="Set a recurring monthly limit for all expenses or for individual expense categories. Limits reset each calendar month."
+        subtitle="Monthly spending at a glance"
         onSettingsPress={() => navigation.navigate('Settings')}
       />
 
-      <Pressable
-        onPress={() => navigation.navigate('FinancialGoals')}
-        accessibilityRole="button"
-        accessibilityLabel={`Savings goals${
-          activeGoalCount > 0 ? `: ${activeGoalCount} active` : ''
-        }`}
-        accessibilityHint="Opens savings goals with targets and contributions"
-        style={({ pressed }) => [
-          styles.goalsCard,
-          pressed ? styles.cardActionPressed : null,
-        ]}
-      >
-        <View style={styles.goalsCardInfo}>
-          <Text style={styles.goalsCardTitle}>Savings goals</Text>
-          <Text style={styles.goalsCardText}>
-            {activeGoalCount > 0
-              ? `${activeGoalCount} active goal${activeGoalCount === 1 ? '' : 's'} in progress.`
-              : 'Track targets like an emergency fund or a trip.'}
-          </Text>
-        </View>
-        <Text style={styles.cardActionText}>Open</Text>
-      </Pressable>
 
       {status === 'loading' ? <LoadingView subject="budgets" /> : null}
       {status === 'error' ? (
@@ -362,7 +339,7 @@ export default function BudgetsScreen() {
             Progress reflects saved expenses for {currentMonthLabel(now)}.
           </Text>
           <Text style={styles.sectionTitle} accessibilityRole="header">
-            Overall monthly limit
+            Monthly budget horizon
           </Text>
           <View style={styles.card}>
             {overallBudget ? (
@@ -412,7 +389,7 @@ export default function BudgetsScreen() {
           </View>
 
           <Text style={styles.sectionTitle} accessibilityRole="header">
-            Category limits
+            Category allocations
           </Text>
           <Text style={styles.sectionHint}>
             Limits apply only to expense categories.
@@ -480,6 +457,30 @@ export default function BudgetsScreen() {
             </View>
           )}
 
+          <Text style={styles.sectionTitle} accessibilityRole="header">Savings goals</Text>
+      <Pressable
+        onPress={() => navigation.navigate('FinancialGoals')}
+        accessibilityRole="button"
+        accessibilityLabel={`Savings goals${
+          activeGoalCount > 0 ? `: ${activeGoalCount} active` : ''
+        }`}
+        accessibilityHint="Opens savings goals with targets and contributions"
+        style={({ pressed }) => [
+          styles.goalsCard,
+          pressed ? styles.cardActionPressed : null,
+        ]}
+      >
+        <View style={styles.goalsCardInfo}>
+          <Text style={styles.goalsCardTitle}>Savings goals</Text>
+          <Text style={styles.goalsCardText}>
+            {activeGoalCount > 0
+              ? `${activeGoalCount} active goal${activeGoalCount === 1 ? '' : 's'} in progress.`
+              : 'Track targets like an emergency fund or a trip.'}
+          </Text>
+        </View>
+        <Text style={styles.cardActionText}>Open</Text>
+      </Pressable>
+
           {budgets.length === 0 ? (
             <Text style={styles.emptyHint}>
               Set a limit above to start planning your monthly spending.
@@ -502,7 +503,7 @@ const createStyles = (colors: ThemeColors) => StyleSheet.create({
     alignItems: 'center',
     gap: spacing.sm,
     backgroundColor: colors.surface,
-    borderRadius: radius.md,
+    borderRadius: radius.lg,
     borderWidth: 1,
     borderColor: colors.border,
     padding: spacing.md,
@@ -536,7 +537,7 @@ const createStyles = (colors: ThemeColors) => StyleSheet.create({
   },
   card: {
     backgroundColor: colors.surface,
-    borderRadius: radius.md,
+    borderRadius: radius.lg,
     borderWidth: 1,
     borderColor: colors.border,
     padding: spacing.md,
@@ -562,7 +563,7 @@ const createStyles = (colors: ThemeColors) => StyleSheet.create({
     marginTop: spacing.xs,
     fontSize: fontSize.heading,
     fontWeight: '700',
-    color: colors.primary,
+    color: colors.text,
   },
   limitUnset: {
     fontSize: fontSize.body,
@@ -655,7 +656,7 @@ const createStyles = (colors: ThemeColors) => StyleSheet.create({
     height: 8,
     marginTop: spacing.sm,
     borderRadius: radius.pill,
-    backgroundColor: colors.border,
+    backgroundColor: colors.surfaceElevated,
     overflow: 'hidden',
   },
   progressFill: {
