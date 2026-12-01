@@ -216,9 +216,7 @@ const createStyles = (colors: ThemeColors) => StyleSheet.create({
     marginBottom: spacing.md,
     paddingVertical: spacing.md,
     borderRadius: radius.md,
-    borderWidth: 1,
-    borderColor: colors.border,
-    backgroundColor: colors.surface,
+    backgroundColor: colors.background,
   },
   header: {
     flexDirection: 'row',
@@ -272,8 +270,8 @@ const createStyles = (colors: ThemeColors) => StyleSheet.create({
     justifyContent: 'center',
   },
   chipSelected: {
-    backgroundColor: colors.subtleGreen,
-    borderColor: colors.primary,
+    backgroundColor: colors.textPrimary,
+    borderColor: colors.textPrimary,
   },
   chipText: {
     fontSize: fontSize.small,
@@ -281,7 +279,7 @@ const createStyles = (colors: ThemeColors) => StyleSheet.create({
     color: colors.textMuted,
   },
   chipTextSelected: {
-    color: colors.primary,
+    color: colors.background,
   },
   dateRow: {
     flexDirection: 'row',
