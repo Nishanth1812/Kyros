@@ -27,7 +27,7 @@ export function IconCircle({ children, color, backgroundColor, size = 40 }: { ch
 
 export function SectionHeader({ title, action, onAction }: { title: string; action?: string; onAction?: () => void }) {
   const c = useDesignColors();
-  return <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}><Text accessibilityRole="header" style={{ color: c.muted, fontSize: 11, fontWeight: '700', letterSpacing: 0.8, textTransform: 'uppercase' }}>{title}</Text>{action && onAction ? <Pressable onPress={onAction} accessibilityRole="button" hitSlop={12}><Text style={{ color: c.action, fontSize: 12, fontWeight: '600' }}>{action}</Text></Pressable> : null}</View>;
+  return <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}><Text accessibilityRole="header" style={{ color: c.muted, fontSize: 11, fontWeight: '700', letterSpacing: 0.8, textTransform: 'uppercase' }}>{title}</Text>{action && onAction ? <Pressable onPress={onAction} accessibilityRole="button" style={{ minHeight: 48, minWidth: 48, alignItems: 'center', justifyContent: 'center' }}><Text style={{ color: c.action, fontSize: 12, fontWeight: '600' }}>{action}</Text></Pressable> : null}</View>;
 }
 
 export function ProgressBar({ value, color, segments, height = 6 }: { value: number; color?: string; segments?: { value: number; color: string }[]; height?: number }) {
