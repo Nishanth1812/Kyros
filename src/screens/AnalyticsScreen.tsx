@@ -24,7 +24,7 @@ import type { RootStackParamList } from '../navigation/types';
 import { useTransactions } from '../state/TransactionsContext';
 import { responsivePageContentStyle, responsivePageWidthStyle } from '../theme/layout';
 import { useTheme, useThemedStyles } from '../theme/ThemeContext';
-import { type ThemeColors, elevation, fontSize, radius, spacing } from '../theme/theme';
+import { type ThemeColors, fontSize, radius, spacing } from '../theme/theme';
 import { touchTargetStyle } from '../theme/layout';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'Analytics'>;
@@ -271,7 +271,7 @@ const createStyles = (colors: ThemeColors) => StyleSheet.create({
     paddingBottom: spacing.md,
     borderBottomWidth: 1,
     borderBottomColor: colors.border,
-    backgroundColor: colors.surface,
+    backgroundColor: colors.background,
   },
   headerTextContainer: {
     flex: 1,
@@ -314,7 +314,8 @@ const createStyles = (colors: ThemeColors) => StyleSheet.create({
     borderRadius: radius.lg,
     padding: spacing.sm,
     marginBottom: spacing.md,
-    ...elevation,
+    borderWidth: 1,
+    borderColor: colors.border,
   },
   navButton: {
     ...touchTargetStyle,
@@ -366,13 +367,16 @@ const createStyles = (colors: ThemeColors) => StyleSheet.create({
     borderRadius: radius.lg,
     padding: spacing.lg,
     marginBottom: spacing.md,
-    ...elevation,
+    borderWidth: 1,
+    borderColor: colors.border,
   },
   cardTitle: {
     fontSize: fontSize.label,
     fontWeight: '700',
-    color: colors.text,
-    marginBottom: spacing.xs,
+    color: colors.textMuted,
+    textTransform: 'uppercase',
+    letterSpacing: 0.7,
+    marginBottom: spacing.sm,
   },
   cardSubtitle: {
     fontSize: fontSize.caption,
@@ -389,16 +393,18 @@ const createStyles = (colors: ThemeColors) => StyleSheet.create({
     backgroundColor: colors.surface,
     padding: spacing.md,
     borderRadius: radius.md,
-    alignItems: 'center',
-    ...elevation,
+    alignItems: 'flex-start',
+    borderWidth: 1,
+    borderColor: colors.border,
   },
   statValue: {
     fontSize: fontSize.label,
     fontWeight: '700',
-    color: colors.primary,
+    color: colors.text,
   },
   statLabel: {
-    fontSize: 10,
+    fontSize: fontSize.caption,
+    textTransform: 'uppercase',
     fontWeight: '600',
     color: colors.textMuted,
     marginTop: spacing.xs,
@@ -410,8 +416,9 @@ const createStyles = (colors: ThemeColors) => StyleSheet.create({
     marginTop: spacing.xs,
   },
   summaryItem: {
-    alignItems: 'center',
+    alignItems: 'flex-start',
     flex: 1,
+    paddingHorizontal: spacing.sm,
   },
   summaryDivider: {
     width: 1,
