@@ -17,7 +17,7 @@ import {
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import CategoryBreakdownChart from '../components/CategoryBreakdownChart';
-import ScreenHeader from '../components/ScreenHeader';
+import { AppHeader } from '../components/DesignSystem';
 import { ErrorBanner, ErrorView, LoadingView } from '../components/StateViews';
 import {
   calculateMonthAnalytics,
@@ -104,10 +104,7 @@ export default function DashboardScreen() {
         />
       }
     >
-      <ScreenHeader
-        title="Dashboard"
-        onSettingsPress={() => navigation.navigate('Settings')}
-      />
+      <AppHeader onProfilePress={() => navigation.navigate('Settings')} />
 
       <Pressable accessibilityRole="button" accessibilityLabel="Add transaction" onPress={() => navigation.navigate('AddTransaction')} style={styles.addButton}>
         <Text style={{ color: colors.primary, fontWeight: '700' }}>+ Add</Text>

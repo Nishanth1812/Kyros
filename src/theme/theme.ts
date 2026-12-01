@@ -182,3 +182,22 @@ export const elevation = {
 
 /** Shared text weights for labels, headings and metrics. */
 export const fontWeight = { regular: '400', medium: '500', semibold: '600', bold: '700' } as const;
+
+/** Values taken from the supplied screen exports; semantic colors above remain accessible. */
+export const designColors = {
+  light: { canvas: '#F8F9FA', card: '#FFFFFF', inset: '#F1F5F9', text: '#0F172A', muted: '#64748B', border: 'rgba(0,0,0,0.08)', action: '#2563EB', growth: '#10B981', loss: '#EF4444' },
+  dark: { canvas: '#090A0F', card: '#13151F', inset: '#0F1118', text: '#F1F5F9', muted: '#94A3B8', border: 'rgba(255,255,255,0.08)', action: '#3B82F6', growth: '#4EDEA3', loss: '#F87171' },
+} as const;
+
+export const tokens = {
+  spacing: { ...spacing, section: 20, gutter: 16 },
+  radii: { ...radius, card: 16, smallCard: 12 },
+  type: {
+    labelSmall: { fontSize: 11, lineHeight: 14, fontWeight: '600', letterSpacing: 0.44 },
+    label: { fontSize: 12, lineHeight: 16, fontWeight: '600', letterSpacing: 0.24 },
+    body: { fontSize: 14, lineHeight: 22, fontWeight: '400' },
+    headline: { fontSize: 20, lineHeight: 28, fontWeight: '600', letterSpacing: -0.4 },
+    metric: { fontSize: 32, lineHeight: 40, fontWeight: '700', letterSpacing: -0.96 },
+  },
+  shadow: { card: elevation, darkHeader: { shadowColor: '#000000', shadowOffset: { width: 0, height: 2 }, shadowOpacity: 0.6, shadowRadius: 12, elevation: 4 } },
+} as const;

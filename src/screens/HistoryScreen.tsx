@@ -17,7 +17,7 @@ import {
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import EditTransactionModal from '../components/EditTransactionModal';
-import ScreenHeader from '../components/ScreenHeader';
+import { AppHeader } from '../components/DesignSystem';
 import {
   EmptyState,
   ErrorBanner,
@@ -326,17 +326,9 @@ export default function HistoryScreen() {
   return (
     <View style={styles.screen}>
       <View style={[styles.header, { paddingTop: insets.top + spacing.md }]}>
-        <ScreenHeader
-          title="History"
-          subtitle={
-            status === 'ready'
-              ? active
-                ? `${visible.length} of ${transactions.length} entries Â· newest first`
-                : entryLabel(transactions.length)
-              : 'Your saved entries'
-          }
-          onSettingsPress={() => navigation.navigate('Settings')}
-        />
+        <AppHeader onProfilePress={() => navigation.navigate('Settings')} />
+        <Text accessibilityRole="header" style={{ color: colors.textPrimary, fontSize: 20, fontWeight: '700' }}>History</Text>
+        <Text style={{ color: colors.textSecondary }}>{status === 'ready' ? (active ? `${visible.length} of ${transactions.length} entries · newest first` : entryLabel(transactions.length)) : 'Your saved entries'}</Text>
       </View>
 
       {status === 'loading' ? <LoadingView /> : null}

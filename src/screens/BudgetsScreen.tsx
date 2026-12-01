@@ -17,7 +17,7 @@ import {
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import BudgetForm from '../components/BudgetForm';
-import ScreenHeader from '../components/ScreenHeader';
+import { AppHeader } from '../components/DesignSystem';
 import { ErrorBanner, ErrorView, LoadingView } from '../components/StateViews';
 import {
   calculateBudgetProgress,
@@ -295,11 +295,9 @@ export default function BudgetsScreen() {
         />
       }
     >
-      <ScreenHeader
-        title="Budgets"
-        subtitle="Monthly spending at a glance"
-        onSettingsPress={() => navigation.navigate('Settings')}
-      />
+      <AppHeader onProfilePress={() => navigation.navigate('Settings')} />
+      <Text accessibilityRole="header" style={{ color: colors.textPrimary, fontSize: 20, fontWeight: '700' }}>Budgets</Text>
+      <Text style={{ color: colors.textSecondary }}>Monthly spending at a glance</Text>
 
 
       {status === 'loading' ? <LoadingView subject="budgets" /> : null}

@@ -9,6 +9,8 @@ import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import { useMemo } from 'react';
 import { Text, View } from 'react-native';
 
+import { TabIcon } from '../components/TabIcon';
+import { designColors } from '../theme/theme';
 import AddTransactionScreen from '../screens/AddTransactionScreen';
 import AnalyticsScreen from '../screens/AnalyticsScreen';
 import BudgetsScreen from '../screens/BudgetsScreen';
@@ -29,13 +31,6 @@ import {
 const Tab = createBottomTabNavigator<RootTabParamList>();
 const Stack = createNativeStackNavigator<RootStackParamList>();
 
-const tabIcons: Record<(typeof PRIMARY_TAB_ROUTES)[number], string> = {
-  Dashboard: '⌂',
-  History: '≡',
-  Budgets: '◴',
-  Accounts: '▣',
-};
-
 function AccountsPlaceholder() {
   const { colors } = useTheme();
   return <View style={{ flex: 1, backgroundColor: colors.background, padding: 24 }}><Text style={{ color: colors.textPrimary }}>Accounts</Text></View>;
@@ -47,29 +42,24 @@ function TransactionDetailPlaceholder() {
 }
 
 function MainTabs() {
-  const { colors } = useTheme();
+  const { colors, isDark } = useTheme();
+  const design = designColors[isDark ? 'dark' : 'light'];
 
   return (
     <Tab.Navigator
       screenOptions={({ route }) => ({
         headerShown: false,
-        tabBarActiveTintColor: colors.primary,
-        tabBarInactiveTintColor: colors.textSecondary,
+        tabBarActiveTintColor: isDark ? design.growth : design.action,
+        tabBarInactiveTintColor: design.muted,
         tabBarLabelStyle: { fontSize: 11, fontWeight: '600' },
         tabBarStyle: {
-          backgroundColor: colors.surface,
-          borderTopColor: colors.border,
+          backgroundColor: isDark ? design.canvas : design.card,
+          borderTopColor: design.border,
           height: 64,
           paddingBottom: 6,
           paddingTop: 4,
         },
-        tabBarIcon: ({ color, size, focused }) => (
-          <Text
-            style={{ color, fontSize: size, fontWeight: focused ? '700' : '400' }}
-          >
-            {tabIcons[route.name]}
-          </Text>
-        ),
+        tabBarIcon: ({ color }) => <TabIcon name={route.name} color={color} />,
       })}
     >
       <Tab.Screen
