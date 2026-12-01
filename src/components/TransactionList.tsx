@@ -1,5 +1,11 @@
-import type { ReactElement } from 'react';
-import { FlatList, RefreshControl, StyleSheet, View } from 'react-native';
+import { memo, useCallback, type ReactElement } from 'react';
+import {
+  FlatList,
+  RefreshControl,
+  StyleSheet,
+  View,
+  type ListRenderItemInfo,
+} from 'react-native';
 
 import type { Transaction } from '../storage';
 import { responsivePageWidthStyle } from '../theme/layout';
@@ -7,7 +13,12 @@ import { useTheme, useThemedStyles } from '../theme/ThemeContext';
 import { type ThemeColors, spacing } from '../theme/theme';
 import TransactionRow from './TransactionRow';
 
-export default function TransactionList({
+const TransactionSeparator = memo(function TransactionSeparator() {
+  const styles = useThemedStyles(createStyles);
+  return <View style={styles.separator} />;
+});
+
+const TransactionList = memo(function TransactionList({
   transactions,
   refreshing,
   onRefresh,
@@ -28,15 +39,21 @@ export default function TransactionList({
 }) {
   const styles = useThemedStyles(createStyles);
   const { colors } = useTheme();
+  const keyExtractor = useCallback((item: Transaction) => String(item.id), []);
+  const renderItem = useCallback(
+    ({ item }: ListRenderItemInfo<Transaction>) => (
+      <TransactionRow transaction={item} onEdit={onEdit} onDelete={onDelete} />
+    ),
+    [onEdit, onDelete]
+  );
+
   return (
     <FlatList
       style={styles.list}
       data={transactions}
-      keyExtractor={(item) => String(item.id)}
-      renderItem={({ item }) => (
-        <TransactionRow transaction={item} onEdit={onEdit} onDelete={onDelete} />
-      )}
-      ItemSeparatorComponent={() => <View style={styles.separator} />}
+      keyExtractor={keyExtractor}
+      renderItem={renderItem}
+      ItemSeparatorComponent={TransactionSeparator}
       contentContainerStyle={styles.content}
       ListHeaderComponent={header}
       ListEmptyComponent={emptyComponent}
@@ -51,7 +68,9 @@ export default function TransactionList({
       accessibilityLabel="Saved transactions, newest first"
     />
   );
-}
+});
+
+export default TransactionList;
 
 const createStyles = (colors: ThemeColors) => StyleSheet.create({
   list: {

@@ -5,16 +5,18 @@ import { formatMinorUnits } from '../lib/money';
 import { useTheme, useThemedStyles } from '../theme/ThemeContext';
 import { type ThemeColors, fontSize, radius, spacing } from '../theme/theme';
 
-const PALETTE = [
-  '#0B3D2E', // Primary Forest Green
-  '#1B7A54', // Emerald Income Green
-  '#F2B544', // Warm Gold
-  '#B24135', // Crimson Expense Red
-  '#2B5E7C', // Slate Blue
-  '#7D3C98', // Royal Purple
-  '#D35400', // Rust Orange
-  '#566573', // Charcoal Gray
-];
+export function getBreakdownPalette(colors: ThemeColors, isDark: boolean): string[] {
+  const extras = isDark
+    ? ['#A78BFA', '#2DD4BF', '#FB923C', '#94A3B8']
+    : ['#7C3AED', '#0F766E', '#C2410C', '#475569'];
+  return [
+    colors.primary,
+    colors.income,
+    colors.warning,
+    colors.expense,
+    ...extras,
+  ];
+}
 
 export interface CategoryBreakdownChartProps {
   breakdown: CategorySpendingBreakdown[];
@@ -42,7 +44,8 @@ export default function CategoryBreakdownChart({
   totalExpenseMinor,
 }: CategoryBreakdownChartProps) {
   const styles = useThemedStyles(createStyles);
-  const { colors } = useTheme();
+  const { colors, isDark } = useTheme();
+  const palette = getBreakdownPalette(colors, Boolean(isDark));
   if (breakdown.length === 0 || totalExpenseMinor === 0) {
     return (
       <View
@@ -66,7 +69,7 @@ export default function CategoryBreakdownChart({
         accessibilityLabel={formatBreakdownSummaryLabel(breakdown)}
       >
         {breakdown.map((item, index) => {
-          const color = PALETTE[index % PALETTE.length];
+          const color = palette[index % palette.length];
           const flex = Math.max(item.percentage, 2);
           return (
             <View
@@ -85,7 +88,7 @@ export default function CategoryBreakdownChart({
       {/* Ranked Category List: names, percentages and amounts are all text. */}
       <View style={styles.list}>
         {breakdown.map((item, index) => {
-          const color = PALETTE[index % PALETTE.length];
+          const color = palette[index % palette.length];
 
           return (
             <View

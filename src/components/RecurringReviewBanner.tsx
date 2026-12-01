@@ -1,8 +1,8 @@
-import React, { useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 
 import { formatMinorUnits } from '../lib/money';
-import { useTransactions } from '../state/TransactionsContext';
+import { useRecurringSummary } from '../state/TransactionsContext';
 import { useTheme, useThemedStyles } from '../theme/ThemeContext';
 import { type ThemeColors, elevation, fontSize, radius, spacing } from '../theme/theme';
 
@@ -13,9 +13,22 @@ interface RecurringReviewBannerProps {
 export default function RecurringReviewBanner({ onReview }: RecurringReviewBannerProps) {
   const styles = useThemedStyles(createStyles);
   const { colors } = useTheme();
-  const { dueRecurring, applyAllDueRecurring } = useTransactions();
+  const { dueRecurring, applyAllDueRecurring } = useRecurringSummary();
   const [isApplying, setIsApplying] = useState(false);
   const [successFeedback, setSuccessFeedback] = useState<string | null>(null);
+  const mountedRef = useRef(true);
+  const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  useEffect(() => {
+    mountedRef.current = true;
+    return () => {
+      mountedRef.current = false;
+      if (timerRef.current !== null) {
+        clearTimeout(timerRef.current);
+        timerRef.current = null;
+      }
+    };
+  }, []);
 
   if (dueRecurring.length === 0 && !successFeedback) {
     return null;
@@ -24,15 +37,27 @@ export default function RecurringReviewBanner({ onReview }: RecurringReviewBanne
   const totalDueMinor = dueRecurring.reduce((sum, item) => sum + item.amountMinor, 0);
 
   const handleApplyAll = async () => {
+    if (isApplying) return;
     setIsApplying(true);
     try {
       const count = await applyAllDueRecurring();
+      if (!mountedRef.current) return;
       setSuccessFeedback(`Applied ${count} recurring ${count === 1 ? 'transaction' : 'transactions'}!`);
-      setTimeout(() => setSuccessFeedback(null), 3500);
+      if (timerRef.current !== null) {
+        clearTimeout(timerRef.current);
+      }
+      timerRef.current = setTimeout(() => {
+        timerRef.current = null;
+        if (mountedRef.current) {
+          setSuccessFeedback(null);
+        }
+      }, 3500);
     } catch {
       // Handled through context error
     } finally {
-      setIsApplying(false);
+      if (mountedRef.current) {
+        setIsApplying(false);
+      }
     }
   };
 
@@ -118,7 +143,9 @@ const createStyles = (colors: ThemeColors) => StyleSheet.create({
     marginBottom: spacing.xs,
   },
   badge: {
-    backgroundColor: colors.subtleWarning,
+    backgroundColor: colors.surface,
+    borderWidth: 1,
+    borderColor: colors.warning,
     color: colors.text,
     fontSize: 10,
     fontWeight: '800',

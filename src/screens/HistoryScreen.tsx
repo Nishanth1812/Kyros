@@ -4,7 +4,7 @@ import {
   useNavigation,
 } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
-import { useMemo, useState } from 'react';
+import { useCallback, useMemo, useState } from 'react';
 import {
   Alert,
   Pressable,
@@ -89,14 +89,14 @@ export default function HistoryScreen() {
   const [editing, setEditing] = useState<Transaction | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
 
-  const handleRefresh = async () => {
+  const handleRefresh = useCallback(async () => {
     setRefreshing(true);
     try {
       await refresh();
     } finally {
       setRefreshing(false);
     }
-  };
+  }, [refresh]);
 
   // Derive the visible rows from the shared context data. An incomplete or
   // reversed date range is ignored rather than collapsing the list into a
@@ -149,7 +149,7 @@ export default function HistoryScreen() {
   const searching = query.trim() !== '' || selectedTag !== null;
   const active = hasActiveFilters(filters) || searching;
 
-  const handleDelete = (transaction: Transaction) => {
+  const handleDelete = useCallback((transaction: Transaction) => {
     Alert.alert(
       'Delete transaction',
       `Delete this ${transaction.type} of ${formatMinorUnits(
@@ -175,7 +175,7 @@ export default function HistoryScreen() {
         },
       ]
     );
-  };
+  }, [deleteTransaction]);
 
   const handleEditSubmit = async (input: NewTransactionInput) => {
     if (!editing) return;
@@ -357,7 +357,7 @@ export default function HistoryScreen() {
             <TransactionList
               transactions={visible}
               refreshing={refreshing}
-              onRefresh={() => void handleRefresh()}
+              onRefresh={handleRefresh}
               onEdit={setEditing}
               onDelete={handleDelete}
               header={listHeader}
