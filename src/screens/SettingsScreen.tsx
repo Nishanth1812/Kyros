@@ -9,7 +9,7 @@ import { useTheme, useThemedStyles } from '../theme/ThemeContext';
 import {
   type ThemeColors,
   type ThemeMode,
-  elevation,
+  fontWeight,
   fontSize,
   radius,
   spacing,
@@ -58,8 +58,12 @@ export default function SettingsScreen({ navigation }: Props) {
         accessibilityLabel="Data safety, backups and exports"
         style={({ pressed }) => [styles.card, styles.dataButton, pressed ? styles.pressed : null]}
       >
-        <Text style={styles.cardTitle}>Data Safety</Text>
-        <Text style={styles.aboutText}>Manage backups, exports, and data recovery</Text>
+        <View style={styles.iconTile}><Text style={styles.iconText}>◆</Text></View>
+        <View style={styles.rowContent}>
+          <Text style={styles.cardTitle}>Data Safety</Text>
+          <Text style={styles.aboutText}>Manage backups, exports, and data recovery</Text>
+        </View>
+        <Text style={styles.chevron} accessibilityElementsHidden importantForAccessibility="no">›</Text>
       </Pressable>
 
       <View style={styles.card}>
@@ -138,7 +142,7 @@ const createStyles = (colors: ThemeColors) =>
     },
     backButtonText: {
       fontSize: fontSize.body,
-      fontWeight: '700',
+      fontWeight: fontWeight.bold,
       color: colors.primary,
     },
     pressed: {
@@ -146,18 +150,33 @@ const createStyles = (colors: ThemeColors) =>
     },
     card: {
       backgroundColor: colors.surface,
-      borderRadius: radius.lg,
+      borderRadius: radius.md,
       padding: spacing.lg,
       marginBottom: spacing.md,
-      ...elevation,
+      borderWidth: 1,
+      borderColor: colors.border,
     },
     dataButton: {
       ...touchTargetStyle,
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: spacing.md,
     },
+    iconTile: {
+      width: 40,
+      height: 40,
+      borderRadius: radius.md,
+      backgroundColor: colors.subtleGreen,
+      alignItems: 'center',
+      justifyContent: 'center',
+    },
+    iconText: { color: colors.primary, fontSize: fontSize.heading },
+    rowContent: { flex: 1 },
+    chevron: { color: colors.textSecondary, fontSize: fontSize.title },
     cardTitle: {
-      fontSize: fontSize.heading,
-      fontWeight: '700',
-      color: colors.text,
+      fontSize: fontSize.body,
+      fontWeight: fontWeight.bold,
+      color: colors.textPrimary,
       marginBottom: spacing.xs,
     },
     cardSubtitle: {
@@ -185,7 +204,7 @@ const createStyles = (colors: ThemeColors) =>
     },
     themeOptionText: {
       fontSize: fontSize.body,
-      fontWeight: '600',
+      fontWeight: fontWeight.semibold,
       color: colors.textMuted,
     },
     themeOptionTextSelected: {
@@ -203,7 +222,7 @@ const createStyles = (colors: ThemeColors) =>
     },
     infoValue: {
       fontSize: fontSize.body,
-      fontWeight: '700',
+      fontWeight: fontWeight.bold,
       color: colors.text,
     },
     divider: {
