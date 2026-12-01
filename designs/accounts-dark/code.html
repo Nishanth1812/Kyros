@@ -1,0 +1,280 @@
+<!DOCTYPE html><html class="dark" lang="en"><head><meta charset="utf-8"><meta content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" name="viewport"><meta content="mobile_tab" name="shell-type"><link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200" rel="stylesheet"><link href="https://fonts.googleapis.com" rel="preconnect"><link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"><link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:ital,wght@0,300..900;1,300..900&amp;family=Space+Grotesk:wght@300..700&amp;display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"><script src="https://cdn.tailwindcss.com"></script><script id="tailwind-config">tailwind.config = { darkMode: "class", theme: { extend: { colors: { "surface-tint": "#4edea3", "on-tertiary-fixed-variant": "#39485a", "error": "#ffb4ab", "on-tertiary": "#233143", "on-secondary-fixed": "#00174d", "tertiary-fixed-dim": "#b9c8de", "secondary-fixed": "#dbe1ff", "on-secondary-container": "#ced7ff", "on-surface": "#e3e2e5", "surface-container-high": "#292a2c", "on-tertiary-fixed": "#0d1c2d", "surface-container": "#1f2022", "secondary-fixed-dim": "#b5c4ff", "on-primary-fixed-variant": "#005236", "tertiary": "#b9c8de", "background": "#121315", "primary-fixed-dim": "#4edea3", "surface-container-lowest": "#0d0e10", "on-error": "#690005", "secondary": "#b5c4ff", "tertiary-container": "#95a4b9", "primary-container": "#10b981", "on-error-container": "#ffdad6", "error-container": "#93000a", "on-surface-variant": "#bbcabf", "surface-container-highest": "#343537", "tertiary-fixed": "#d4e4fa", "surface-variant": "#343537", "on-tertiary-container": "#2c3a4c", "secondary-container": "#0051e0", "outline-variant": "#3c4a42", "surface-bright": "#38393b", "inverse-on-surface": "#303033", "on-secondary-fixed-variant": "#003cac", "on-secondary": "#00297a", "inverse-primary": "#006c49", "on-background": "#e3e2e5", "primary": "#4edea3", "surface-container-low": "#1b1c1e", "outline": "#86948a", "inverse-surface": "#e3e2e5", "on-primary-container": "#00422b", "surface": "#121315", "on-primary-fixed": "#002113", "primary-fixed": "#6ffbbe", "on-primary": "#003824", "surface-dim": "#121315" }, borderRadius: { "DEFAULT": "0.125rem", "lg": "0.25rem", "xl": "0.5rem", "full": "0.75rem" }, spacing: { "space-xs": "0.25rem", "margin": "1rem", "space-xl": "2rem", "gutter": "1rem", "space-lg": "1.25rem", "margin-desktop": "2rem", "space-sm": "0.5rem", "space-md": "0.75rem", "gutter-desktop": "1.5rem" }, fontFamily: { "body-lg": ["Hanken Grotesk"], "headline-xl": ["Space Grotesk"], "headline-md": ["Space Grotesk"], "label-lg": ["Hanken Grotesk"], "headline-lg": ["Space Grotesk"], "headline-lg-mobile": ["Space Grotesk"], "label-md": ["Hanken Grotesk"], "headline-sm": ["Space Grotesk"], "body-sm": ["Hanken Grotesk"], "headline-xl-mobile": ["Space Grotesk"], "numeric-data": ["Space Grotesk"], "label-sm": ["Hanken Grotesk"], "body-md": ["Hanken Grotesk"] }, fontSize: { "body-lg": ["1.125rem", { lineHeight: "1.75rem", letterSpacing: "-0.01em", fontWeight: "400" }], "headline-xl": ["3rem", { lineHeight: "3.5rem", letterSpacing: "-0.04em", fontWeight: "700" }], "headline-md": ["1.25rem", { lineHeight: "1.75rem", letterSpacing: "-0.02em", fontWeight: "600" }], "label-lg": ["0.875rem", { lineHeight: "1.25rem", letterSpacing: "-0.01em", fontWeight: "600" }], "headline-lg": ["2rem", { lineHeight: "2.5rem", letterSpacing: "-0.03em", fontWeight: "600" }], "headline-lg-mobile": ["1.5rem", { lineHeight: "2rem", letterSpacing: "-0.02em", fontWeight: "600" }], "label-md": ["0.75rem", { lineHeight: "1rem", letterSpacing: "0.02em", fontWeight: "600" }], "headline-sm": ["1rem", { lineHeight: "1.5rem", letterSpacing: "-0.01em", fontWeight: "600" }], "body-sm": ["0.75rem", { lineHeight: "1.125rem", letterSpacing: "0.01em", fontWeight: "400" }], "headline-xl-mobile": ["2.25rem", { lineHeight: "2.75rem", letterSpacing: "-0.03em", fontWeight: "700" }], "numeric-data": ["0.9375rem", { lineHeight: "1.25rem", letterSpacing: "-0.02em", fontWeight: "500" }], "label-sm": ["0.6875rem", { lineHeight: "0.875rem", letterSpacing: "0.04em", fontWeight: "500" }], "body-md": ["0.875rem", { lineHeight: "1.375rem", letterSpacing: "0em", fontWeight: "400" }] } } } };</script><style>@layer base{html,body{width:100vw;margin:0;padding:0;background-color:#121315;}body{overscroll-behavior:none;}.pb-safe{padding-bottom:env(safe-area-inset-bottom,0px);}.pt-safe{padding-top:env(safe-area-inset-top,0px);}main>:first-child{margin-top:0!important;}main>:last-child{margin-bottom:0!important;}}::-webkit-scrollbar{display:none;}</style><style>
+    body {
+      min-height: max(884px, 100dvh);
+    }
+  </style>
+  </head><body class="bg-surface font-body-md text-on-surface min-h-screen flex flex-col antialiased selection:bg-primary-container selection:text-on-primary-container"><header class="fixed top-0 w-full z-50 bg-surface/80 backdrop-blur-xl pt-safe shadow-[0_1px_8px_rgba(0,0,0,0.4)]"><div class="h-14 px-margin flex items-center justify-between"><div class="flex items-center gap-space-sm"><span class="font-headline-md text-headline-md tracking-tight uppercase text-on-surface">KYROS</span><div class="flex items-center gap-1.5 px-2 py-0.5 rounded-full bg-surface-container-high/60"><span class="w-1.5 h-1.5 rounded-full bg-primary animate-pulse"></span><span class="font-label-sm text-label-sm text-primary uppercase tracking-wider font-semibold">LIVE</span></div></div><div class="flex items-center gap-space-xs"><button aria-label="Notifications" class="w-11 h-11 relative flex items-center justify-center rounded-lg text-on-surface-variant hover:text-on-surface transition-colors"><span class="material-symbols-outlined text-[20px]">notifications</span><span class="absolute top-2.5 right-2.5 w-2 h-2 rounded-full bg-primary ring-2 ring-surface"></span></button><div class="w-8 h-8 rounded-full bg-primary flex items-center justify-center"><span class="material-symbols-outlined text-on-primary text-[18px]">person</span></div></div></div></header><main class="flex-1 flex flex-col w-full pt-14 pb-20 bg-surface min-h-screen"><div class="flex flex-col w-full px-margin pb-space-xl space-y-space-lg">
+<!-- Consolidated Net Worth Hero Card -->
+<div class="relative overflow-hidden rounded-xl bg-[#08090b] border border-white/10 p-space-lg shadow-2xl">
+<div class="absolute -right-12 -top-12 w-48 h-48 rounded-full bg-primary/10 blur-3xl pointer-events-none"></div>
+<div class="absolute right-0 bottom-0 w-32 h-32 rounded-full bg-secondary-container/15 blur-2xl pointer-events-none"></div>
+<div class="relative flex flex-col space-y-space-md">
+<div class="flex items-center justify-between">
+<div class="flex items-center gap-space-xs">
+<span class="w-1.5 h-1.5 rounded-full bg-primary animate-pulse"></span>
+<span class="font-label-sm text-label-sm uppercase tracking-wider text-on-surface-variant font-medium">TOTAL NET WORTH</span>
+</div>
+<div class="flex items-center gap-1 px-space-xs py-0.5 rounded-full bg-[#121316] border border-white/10 text-primary">
+<span class="material-symbols-outlined text-[13px]">lock</span>
+<span class="font-label-sm text-label-sm font-semibold tracking-wider uppercase">AA SYNCED</span>
+</div>
+</div>
+<div class="flex flex-col">
+<div class="flex items-baseline gap-space-xs">
+<span class="font-headline-xl-mobile text-headline-xl-mobile font-bold tracking-tight text-on-surface">₹18,42,850<span class="text-on-surface-variant text-[1.4rem]">.40</span></span>
+</div>
+<div class="flex items-center gap-space-xs mt-1">
+<div class="flex items-center text-primary font-numeric-data text-numeric-data">
+<span class="material-symbols-outlined text-[16px] mr-0.5">trending_up</span>
+<span>+3.4% this month</span>
+</div>
+<span class="text-outline text-label-sm">•</span>
+<span class="font-label-md text-label-md text-primary font-medium">(+₹60,420)</span>
+</div>
+</div>
+<div class="grid grid-cols-2 gap-space-xs rounded-lg bg-[#040405] border border-white/10 p-space-sm mt-1">
+<div class="flex flex-col pl-space-xs">
+<span class="font-label-sm text-label-sm text-on-surface-variant uppercase tracking-wider">Gross Assets</span>
+<span class="font-numeric-data text-numeric-data font-semibold text-primary mt-0.5">₹21,18,290</span>
+</div>
+<div class="flex flex-col pl-space-xs border-l-0">
+<span class="font-label-sm text-label-sm text-on-surface-variant uppercase tracking-wider">Total Liabilities</span>
+<span class="font-numeric-data text-numeric-data font-semibold text-error mt-0.5">-₹2,75,440</span>
+</div>
+</div>
+<div class="grid grid-cols-2 gap-space-sm pt-space-xs">
+<button class="flex items-center justify-center gap-space-xs py-2.5 px-space-md rounded-lg bg-secondary-container text-on-secondary hover:brightness-110 active:scale-[0.99] transition-all" type="button">
+<span class="material-symbols-outlined text-[18px]">add</span>
+<span class="font-label-lg text-label-lg font-semibold tracking-wide">+ Link Institution</span>
+</button>
+<button class="flex items-center justify-center gap-space-xs py-2.5 px-space-md rounded-lg bg-[#141518] border border-white/10 text-on-surface hover:bg-surface-bright active:scale-[0.99] transition-all" type="button">
+<span class="material-symbols-outlined text-[18px] text-primary">sync_alt</span>
+<span class="font-label-lg text-label-lg font-semibold tracking-wide">Transfer / Pay</span>
+</button>
+</div>
+</div>
+</div>
+<!-- Section 1: Liquid & Operating Accounts -->
+<div class="flex flex-col space-y-space-sm">
+<div class="flex items-center justify-between px-space-xs">
+<div class="flex items-center gap-space-xs">
+<span class="material-symbols-outlined text-primary text-[18px]">account_balance</span>
+<span class="font-headline-sm text-headline-sm text-on-surface tracking-tight">Liquid &amp; Operating</span>
+</div>
+<span class="font-label-sm text-label-sm uppercase tracking-wider text-on-surface-variant font-medium">3 ACCOUNTS</span>
+</div>
+<div class="flex flex-col space-y-space-xs">
+<div class="group flex items-center justify-between p-space-md rounded-lg bg-[#090a0d] border border-white/10 hover:bg-[#101217] transition-colors">
+<div class="flex items-center gap-space-md min-w-0">
+<div class="w-10 h-10 rounded-lg bg-on-secondary-fixed flex items-center justify-center shrink-0 shadow-sm">
+<span class="material-symbols-outlined text-secondary text-[20px]" style="font-variation-settings: 'FILL' 1;">account_balance</span>
+</div>
+<div class="flex flex-col min-w-0 truncate">
+<div class="flex items-center gap-space-xs">
+<span class="font-body-md text-body-md font-semibold text-on-surface truncate">HDFC Infinia Banking</span>
+<span class="px-1.5 py-0.5 rounded-full bg-primary/10 text-primary font-label-sm text-label-sm font-semibold">Instant Sync</span>
+</div>
+<span class="font-body-sm text-body-sm text-on-surface-variant truncate">Salary Acct •••• 9821</span>
+</div>
+</div>
+<div class="flex flex-col items-end shrink-0 pl-space-sm">
+<span class="font-numeric-data text-numeric-data font-bold text-on-surface">₹4,85,210.00</span>
+<span class="font-label-sm text-label-sm text-primary flex items-center gap-0.5 mt-0.5">
+<span class="w-1 h-1 rounded-full bg-primary"></span>
+            Real-time
+          </span>
+</div>
+</div>
+<div class="group flex items-center justify-between p-space-md rounded-lg bg-[#090a0d] border border-white/10 hover:bg-[#101217] transition-colors">
+<div class="flex items-center gap-space-md min-w-0">
+<div class="w-10 h-10 rounded-lg bg-error-container/40 flex items-center justify-center shrink-0 shadow-sm">
+<span class="material-symbols-outlined text-error text-[20px]" style="font-variation-settings: 'FILL' 1;">domain</span>
+</div>
+<div class="flex flex-col min-w-0 truncate">
+<div class="flex items-center gap-space-xs">
+<span class="font-body-md text-body-md font-semibold text-on-surface truncate">ICICI Fixed &amp; Tax Vault</span>
+</div>
+<span class="font-body-sm text-body-sm text-on-surface-variant truncate">Tax Reserve •••• 4012</span>
+</div>
+</div>
+<div class="flex flex-col items-end shrink-0 pl-space-sm">
+<span class="font-numeric-data text-numeric-data font-bold text-on-surface">₹2,42,180.00</span>
+<span class="font-label-sm text-label-sm text-on-surface-variant mt-0.5">Synced 10m ago</span>
+</div>
+</div>
+<div class="group flex items-center justify-between p-space-md rounded-lg bg-[#090a0d] border border-white/10 hover:bg-[#101217] transition-colors">
+<div class="flex items-center gap-space-md min-w-0">
+<div class="w-10 h-10 rounded-lg bg-surface-container-highest flex items-center justify-center shrink-0 shadow-sm">
+<span class="material-symbols-outlined text-outline text-[20px]">payments</span>
+</div>
+<div class="flex flex-col min-w-0 truncate">
+<span class="font-body-md text-body-md font-semibold text-on-surface truncate">Physical Cash &amp; Reserves</span>
+<span class="font-body-sm text-body-sm text-on-surface-variant truncate">Manual Ledger • Wallet + Safe</span>
+</div>
+</div>
+<div class="flex flex-col items-end shrink-0 pl-space-sm">
+<span class="font-numeric-data text-numeric-data font-bold text-on-surface">₹12,450.00</span>
+<span class="font-label-sm text-label-sm text-outline mt-0.5">Offline</span>
+</div>
+</div>
+</div>
+</div>
+<!-- Section 2: Investments & Wealth Engine -->
+<div class="flex flex-col space-y-space-sm">
+<div class="flex items-center justify-between px-space-xs">
+<div class="flex items-center gap-space-xs">
+<span class="material-symbols-outlined text-primary text-[18px]">candlestick_chart</span>
+<span class="font-headline-sm text-headline-sm text-on-surface tracking-tight">Investments &amp; Wealth Engine</span>
+</div>
+<span class="font-label-sm text-label-sm uppercase tracking-wider text-primary font-semibold">₹13,78,450.00</span>
+</div>
+<div class="flex flex-col space-y-space-xs">
+<div class="group flex flex-col p-space-md rounded-lg bg-[#090a0d] border border-white/10 hover:bg-[#101217] transition-colors space-y-space-sm">
+<div class="flex items-center justify-between">
+<div class="flex items-center gap-space-md min-w-0">
+<div class="w-10 h-10 rounded-lg bg-primary-container/20 flex items-center justify-center shrink-0 shadow-sm">
+<span class="material-symbols-outlined text-primary text-[20px]" style="font-variation-settings: 'FILL' 1;">insights</span>
+</div>
+<div class="flex flex-col min-w-0 truncate">
+<div class="flex items-center gap-space-xs">
+<span class="font-body-md text-body-md font-semibold text-on-surface truncate">Zerodha Equity Portfolio</span>
+<span class="px-1.5 py-0.5 rounded-full bg-primary/10 text-primary font-label-sm text-label-sm font-semibold">+14.2% IRR</span>
+</div>
+<span class="font-body-sm text-body-sm text-on-surface-variant truncate">Client ID: KY8091 • Demat Active</span>
+</div>
+</div>
+<div class="flex flex-col items-end shrink-0 pl-space-sm">
+<span class="font-numeric-data text-numeric-data font-bold text-on-surface">₹11,68,450.00</span>
+<span class="font-label-sm text-label-sm text-primary mt-0.5">P&amp;L +₹1.45L</span>
+</div>
+</div>
+<div class="flex items-center justify-between pt-space-xs px-space-xs rounded bg-[#040405] border border-white/5 py-1.5">
+<div class="flex items-center gap-1.5">
+<span class="material-symbols-outlined text-[15px] text-secondary">autorenew</span>
+<span class="font-label-sm text-label-sm text-on-surface">4 Active SIPs (₹45,000/mo)</span>
+</div>
+<span class="font-label-sm text-label-sm text-on-surface-variant">Next: 05 Nov</span>
+</div>
+</div>
+<div class="group flex items-center justify-between p-space-md rounded-lg bg-[#090a0d] border border-white/10 hover:bg-[#101217] transition-colors">
+<div class="flex items-center gap-space-md min-w-0">
+<div class="w-10 h-10 rounded-lg bg-on-tertiary-container/30 flex items-center justify-center shrink-0 shadow-sm">
+<span class="material-symbols-outlined text-tertiary text-[20px]" style="font-variation-settings: 'FILL' 1;">lock</span>
+</div>
+<div class="flex flex-col min-w-0 truncate">
+<div class="flex items-center gap-space-xs">
+<span class="font-body-md text-body-md font-semibold text-on-surface truncate">NPS Tier-1 &amp; PPF</span>
+</div>
+<span class="font-body-sm text-body-sm text-on-surface-variant truncate">+7.8% IRR • Lock-in 2032</span>
+</div>
+</div>
+<div class="flex flex-col items-end shrink-0 pl-space-sm">
+<span class="font-numeric-data text-numeric-data font-bold text-on-surface">₹2,10,000.00</span>
+<span class="font-label-sm text-label-sm text-outline mt-0.5">Govt Guaranteed</span>
+</div>
+</div>
+</div>
+</div>
+<!-- Section 3: Credit Cards & Revolving Liabilities -->
+<div class="flex flex-col space-y-space-sm">
+<div class="flex items-center justify-between px-space-xs">
+<div class="flex items-center gap-space-xs">
+<span class="material-symbols-outlined text-error text-[18px]">credit_card</span>
+<span class="font-headline-sm text-headline-sm text-on-surface tracking-tight">Credit &amp; Revolving Liabilities</span>
+</div>
+<span class="font-label-sm text-label-sm uppercase tracking-wider text-error font-semibold">-₹2,75,440.00</span>
+</div>
+<div class="flex flex-col space-y-space-xs">
+<div class="group flex flex-col p-space-md rounded-lg bg-[#090a0d] border border-white/10 hover:bg-[#101217] transition-colors space-y-space-sm">
+<div class="flex items-center justify-between">
+<div class="flex items-center gap-space-md min-w-0">
+<div class="w-10 h-10 rounded-lg bg-[#141518] flex items-center justify-center shrink-0 shadow-sm">
+<span class="material-symbols-outlined text-primary text-[20px]">credit_score</span>
+</div>
+<div class="flex flex-col min-w-0 truncate">
+<div class="flex items-center gap-space-xs">
+<span class="font-body-md text-body-md font-semibold text-on-surface truncate">HDFC Infinia Metal</span>
+<span class="px-1.5 py-0.5 rounded-full bg-[#18191d] border border-white/10 text-on-surface-variant font-label-sm text-label-sm font-medium">Limit ₹10L</span>
+</div>
+<span class="font-body-sm text-body-sm text-on-surface-variant truncate">Auto-debit scheduled in 12 days</span>
+</div>
+</div>
+<div class="flex flex-col items-end shrink-0 pl-space-sm">
+<span class="font-numeric-data text-numeric-data font-bold text-error">-₹1,82,450.00</span>
+<span class="font-label-sm text-label-sm text-on-surface-variant mt-0.5">18% utilized</span>
+</div>
+</div>
+<div class="w-full bg-[#040405] h-1.5 rounded-full overflow-hidden border border-white/5">
+<div class="bg-primary h-full rounded-full" style="width: 18.2%;"></div>
+</div>
+<div class="flex items-center justify-between pt-0.5">
+<div class="flex items-center gap-1.5 text-on-surface-variant">
+<span class="material-symbols-outlined text-[15px] text-primary">verified</span>
+<span class="font-label-sm text-label-sm">Linked HDFC Checking • Direct Debit</span>
+</div>
+<button class="px-2.5 py-1 rounded bg-[#141518] border border-white/10 text-on-surface hover:bg-surface-bright text-label-sm font-label-sm font-semibold transition-colors" type="button">
+            Pay Early
+          </button>
+</div>
+</div>
+<div class="group flex flex-col p-space-md rounded-lg bg-[#090a0d] border border-white/10 hover:bg-[#101217] transition-colors space-y-space-sm">
+<div class="flex items-center justify-between">
+<div class="flex items-center gap-space-md min-w-0">
+<div class="w-10 h-10 rounded-lg bg-[#141518] flex items-center justify-center shrink-0 shadow-sm">
+<span class="material-symbols-outlined text-secondary text-[20px]">contactless</span>
+</div>
+<div class="flex flex-col min-w-0 truncate">
+<div class="flex items-center gap-space-xs">
+<span class="font-body-md text-body-md font-semibold text-on-surface truncate">ICICI Sapphiro</span>
+<span class="px-1.5 py-0.5 rounded-full bg-[#18191d] border border-white/10 text-on-surface-variant font-label-sm text-label-sm font-medium">Limit ₹5L</span>
+</div>
+<span class="font-body-sm text-body-sm text-on-surface-variant truncate">Payment Due Nov 14</span>
+</div>
+</div>
+<div class="flex flex-col items-end shrink-0 pl-space-sm">
+<span class="font-numeric-data text-numeric-data font-bold text-error">-₹92,990.00</span>
+<span class="font-label-sm text-label-sm text-on-surface-variant mt-0.5">18.6% utilized</span>
+</div>
+</div>
+<div class="w-full bg-[#040405] h-1.5 rounded-full overflow-hidden border border-white/5">
+<div class="bg-primary h-full rounded-full" style="width: 18.6%;"></div>
+</div>
+<div class="flex items-center justify-between pt-0.5">
+<div class="flex items-center gap-1.5 text-on-surface-variant">
+<span class="material-symbols-outlined text-[15px] text-error">notification_important</span>
+<span class="font-label-sm text-label-sm text-error">Statement generated 2d ago</span>
+</div>
+<button class="px-2.5 py-1 rounded bg-secondary-container/20 text-secondary hover:bg-secondary-container/30 text-label-sm font-label-sm font-semibold transition-colors" type="button">
+            Clear Balance
+          </button>
+</div>
+</div>
+</div>
+</div>
+<!-- Trust, Compliance & Security Banner -->
+<div class="rounded-xl bg-[#08090b] border border-white/10 p-space-md flex flex-col space-y-space-xs shadow-xl">
+<div class="flex items-center justify-between">
+<div class="flex items-center gap-space-xs">
+<span class="material-symbols-outlined text-primary text-[18px]">verified_user</span>
+<span class="font-headline-sm text-headline-sm text-on-surface">RBI Account Aggregator (AA) Network</span>
+</div>
+<span class="font-label-sm text-label-sm px-1.5 py-0.5 rounded bg-primary/10 text-primary border border-primary/20 font-semibold uppercase">256-Bit AES</span>
+</div>
+<p class="font-body-sm text-body-sm text-on-surface-variant leading-relaxed">
+      Consent artifacts are cryptographically signed. Kyros never stores raw banking credentials and maintains read-only telemetry authorized under the Reserve Bank of India framework.
+    </p>
+<div class="flex items-center gap-space-md pt-1">
+<div class="flex items-center gap-1 text-on-surface text-label-sm font-label-sm">
+<span class="material-symbols-outlined text-[14px] text-primary">check_circle</span>
+<span>End-to-End Encrypted</span>
+</div>
+<div class="flex items-center gap-1 text-on-surface text-label-sm font-label-sm">
+<span class="material-symbols-outlined text-[14px] text-primary">check_circle</span>
+<span>Revocable Consent</span>
+</div>
+</div>
+</div>
+</div></main><nav class="fixed bottom-0 w-full z-50 pb-safe bg-surface/85 backdrop-blur-xl shadow-[0_-1px_12px_rgba(0,0,0,0.6)]" data-active-classes="text-primary font-bold"><div class="h-16 px-gutter flex items-center justify-around"><a class="flex-1 flex flex-col items-center justify-center gap-1 h-full min-h-[44px] text-on-surface-variant hover:text-on-surface transition-colors group" data-path="home" href="#"><span class="material-symbols-outlined text-[22px] transition-transform group-hover:scale-105">grid_view</span><span class="font-label-sm text-label-sm uppercase tracking-wider">Home</span></a><a class="flex-1 flex flex-col items-center justify-center gap-1 h-full min-h-[44px] text-on-surface-variant hover:text-on-surface transition-colors group" data-path="activity" href="#"><span class="material-symbols-outlined text-[22px] transition-transform group-hover:scale-105">swap_horiz</span><span class="font-label-sm text-label-sm uppercase tracking-wider">Activity</span></a><a class="flex-1 flex flex-col items-center justify-center gap-1 h-full min-h-[44px] text-on-surface-variant hover:text-on-surface transition-colors group" data-path="budgets" href="#"><span class="material-symbols-outlined text-[22px] transition-transform group-hover:scale-105">pie_chart</span><span class="font-label-sm text-label-sm uppercase tracking-wider">Budgets</span></a><a aria-current="page" class="flex-1 flex flex-col items-center justify-center gap-1 h-full min-h-[44px] transition-colors group text-primary font-bold" data-path="accounts" href="#"><span class="material-symbols-outlined text-[22px] transition-transform group-hover:scale-105">account_balance_wallet</span><span class="font-label-sm text-label-sm uppercase tracking-wider">Accounts</span></a></div></nav>
+
+</body></html>

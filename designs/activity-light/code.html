@@ -1,0 +1,522 @@
+<!DOCTYPE html>
+
+<html class="light" lang="en"><head><meta charset="utf-8"/><meta content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" name="viewport"/><meta content="mobile_tab" name="shell-type"/><link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200" rel="stylesheet"/><link href="https://fonts.googleapis.com" rel="preconnect"/><link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Space+Grotesk:wght@500;600;700&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/><style>@layer base{html,body{width:100%;margin:0;padding:0;background-color:#ffffff;}body{overscroll-behavior-y:none;-webkit-tap-highlight-color:transparent;font-family:'Inter',sans-serif;color:#0F172A;}.pb-safe{padding-bottom:env(safe-area-inset-bottom,0px);}.pt-safe{padding-top:env(safe-area-inset-top,0px);}}::-webkit-scrollbar{display:none;}</style><script src="https://cdn.tailwindcss.com"></script><script id="tailwind-config">tailwind.config = { darkMode: "class", theme: { extend: { colors: { "on-secondary-container": "#00714d", "loss-crimson-bg": "rgba(239, 68, 68, 0.08)", "error-container": "#ffdad6", "outline-variant": "#c3c6d7", "inverse-on-surface": "#eef0ff", "text-obsidian": "#0F172A", "primary-fixed-dim": "#b4c5ff", "on-surface-variant": "#434655", "inverse-surface": "#283044", "canvas-base": "#F8F9FA", "tertiary-container": "#5e6e85", "inverse-primary": "#b4c5ff", "on-error-container": "#93000a", "surface-container-highest": "#dae2fd", "secondary-container": "#6cf8bb", "on-primary-fixed-variant": "#003ea8", "outline": "#737686", "primary-container": "#2563eb", "secondary-fixed": "#6ffbbe", "secondary-fixed-dim": "#4edea3", "on-primary": "#ffffff", "surface-hover": "#E2E8F0", "on-tertiary-container": "#e9f0ff", "secondary": "#006c49", "surface": "#faf8ff", "on-tertiary-fixed-variant": "#38485d", "on-primary-container": "#eeefff", "surface-tint": "#0053db", "on-secondary-fixed": "#002113", "surface-bright": "#faf8ff", "text-subtle": "#64748B", "surface-dim": "#d2d9f4", "on-tertiary": "#ffffff", "tertiary": "#46566c", "text-muted": "#334155", "surface-container-high": "#e2e7ff", "surface-variant": "#dae2fd", "on-error": "#ffffff", "on-secondary": "#ffffff", "background": "#faf8ff", "loss-crimson": "#EF4444", "on-surface": "#131b2e", "surface-container": "#eaedff", "on-tertiary-fixed": "#0b1c30", "error": "#ba1a1a", "surface-subtle": "#F1F5F9", "border-hairline": "rgba(0, 0, 0, 0.08)", "on-primary-fixed": "#00174b", "growth-emerald-bg": "rgba(16, 185, 129, 0.08)", "primary": "#004ac6", "surface-container-lowest": "#ffffff", "on-background": "#131b2e", "growth-emerald": "#10B981", "border-strong": "rgba(0, 0, 0, 0.16)", "primary-fixed": "dbe1ff", "action-blue": "#2563EB", "tertiary-fixed-dim": "#b7c8e1", "on-secondary-fixed-variant": "#005236", "tertiary-fixed": "#d3e4fe", "surface-container-low": "#f2f3ff", "surface-card": "#FFFFFF", "action-blue-bg": "rgba(37, 99, 235, 0.08)" }, borderRadius: { "DEFAULT": "0.25rem", "lg": "0.5rem", "xl": "0.75rem", "full": "9999px" }, spacing: { "space-lg": "1.25rem", "space-xl": "2rem", "space-xs": "0.25rem", "gutter-desktop": "1.5rem", "margin": "1rem", "space-sm": "0.5rem", "space-md": "0.75rem", "gutter": "1rem", "margin-desktop": "2rem" }, fontFamily: { "label-sm": ["Inter"], "numeric-metric": ["Space Grotesk"], "numeric-data": ["Space Grotesk"], "headline-sm": ["Space Grotesk"], "body-sm": ["Inter"], "label-md": ["Inter"], "body-md": ["Inter"], "headline-xl": ["Space Grotesk"], "headline-lg-mobile": ["Space Grotesk"], "label-lg": ["Inter"], "body-lg": ["Inter"], "headline-md": ["Space Grotesk"], "headline-xl-mobile": ["Space Grotesk"], "headline-lg": ["Space Grotesk"] }, fontSize: { "label-sm": ["0.6875rem", { lineHeight: "0.875rem", letterSpacing: "0.04em", fontWeight: "600" }], "numeric-metric": ["1.5rem", { lineHeight: "1.875rem", letterSpacing: "-0.03em", fontWeight: "700" }], "numeric-data": ["0.9375rem", { lineHeight: "1.25rem", letterSpacing: "-0.02em", fontWeight: "500" }], "headline-sm": ["1rem", { lineHeight: "1.5rem", letterSpacing: "-0.01em", fontWeight: "600" }], "body-sm": ["0.75rem", { lineHeight: "1.125rem", letterSpacing: "0.01em", fontWeight: "400" }], "label-md": ["0.75rem", { lineHeight: "1rem", letterSpacing: "0.02em", fontWeight: "600" }], "body-md": ["0.875rem", { lineHeight: "1.375rem", letterSpacing: "0em", fontWeight: "400" }], "headline-xl": ["2.75rem", { lineHeight: "3.25rem", letterSpacing: "-0.04em", fontWeight: "700" }], "headline-lg-mobile": ["1.5rem", { lineHeight: "2rem", letterSpacing: "-0.02em", fontWeight: "600" }], "label-lg": ["0.875rem", { lineHeight: "1.25rem", letterSpacing: "-0.01em", fontWeight: "600" }], "body-lg": ["1.125rem", { lineHeight: "1.75rem", letterSpacing: "-0.01em", fontWeight: "400" }], "headline-md": ["1.25rem", { lineHeight: "1.75rem", letterSpacing: "-0.02em", fontWeight: "600" }], "headline-xl-mobile": ["2rem", { lineHeight: "2.5rem", letterSpacing: "-0.03em", fontWeight: "700" }], "headline-lg": ["2rem", { lineHeight: "2.5rem", letterSpacing: "-0.03em", fontWeight: "600" }] } } } };</script><style>
+    body {
+      min-height: max(884px, 100dvh);
+    }
+  </style>
+  </head><body class="bg-surface-card text-text-obsidian flex flex-col min-h-screen antialiased select-none"><header class="fixed top-0 inset-x-0 z-50 bg-surface-card/90 backdrop-blur-xl pt-safe shadow-[0_1px_8px_rgba(0,0,0,0.04)]"><div class="h-16 px-margin flex items-center justify-between"><div class="flex items-center gap-space-sm"><span class="font-headline-md text-headline-md tracking-tight font-bold text-text-obsidian">KYROS</span><div class="flex items-center gap-1.5 px-2 py-0.5 rounded-full bg-growth-emerald-bg"><span class="w-1.5 h-1.5 rounded-full bg-growth-emerald animate-pulse"></span><span class="font-label-sm text-label-sm text-growth-emerald uppercase tracking-wider">SYNCED</span></div></div><div class="flex items-center gap-space-sm"><button aria-label="Notifications" class="w-11 h-11 rounded-full flex items-center justify-center text-text-muted hover:bg-surface-subtle active:scale-95 transition-transform"><span class="material-symbols-outlined text-[22px]">notifications</span></button><div class="w-8 h-8 rounded-full bg-primary flex items-center justify-center ring-2 ring-primary/20"><span class="material-symbols-outlined text-on-primary text-[18px]">person</span></div></div></div></header><main class="flex-1 flex flex-col relative w-full pt-16 pb-20 bg-surface-card"><div class="flex flex-col w-full pb-8">
+<!-- Search & Filter Controls -->
+<section class="px-margin pt-4 pb-2">
+<div class="relative w-full">
+<div class="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-text-subtle">
+<span class="material-symbols-outlined text-[20px]">search</span>
+</div>
+<input class="w-full h-11 pl-10 pr-10 rounded-xl bg-surface-subtle text-text-obsidian placeholder-text-subtle font-body-md text-body-md focus:bg-surface-card focus:outline-none focus:shadow-md transition-all duration-200" id="searchTransactions" placeholder="Search 38 transactions..." type="search"/>
+<div class="absolute inset-y-0 right-0 pr-2.5 flex items-center">
+<button aria-label="Clear search" class="hidden p-1 rounded-full text-text-subtle hover:text-text-obsidian hover:bg-surface-hover transition-colors" id="clearSearchBtn">
+<span class="material-symbols-outlined text-[18px]">close</span>
+</button>
+</div>
+</div>
+<!-- Filter Chips Carousel -->
+<div class="flex items-center gap-2 overflow-x-auto pt-3 pb-1 no-scrollbar -mx-margin px-margin">
+<button class="filter-chip active flex-shrink-0 h-8 px-3.5 rounded-full bg-text-obsidian text-surface-card font-label-md text-label-md flex items-center gap-1.5 shadow-sm active:scale-95 transition-all" data-filter="all">
+<span>All</span>
+<span class="bg-surface-card/20 px-1.5 py-0.2 rounded-full font-numeric-data text-[10px]">38</span>
+</button>
+<button class="filter-chip flex-shrink-0 h-8 px-3.5 rounded-full bg-surface-subtle text-text-muted hover:bg-surface-hover font-label-md text-label-md flex items-center gap-1 active:scale-95 transition-all" data-filter="month">
+<span class="material-symbols-outlined text-[15px] text-text-subtle">calendar_today</span>
+<span>This Month</span>
+</button>
+<button class="filter-chip flex-shrink-0 h-8 px-3.5 rounded-full bg-surface-subtle text-text-muted hover:bg-surface-hover font-label-md text-label-md flex items-center gap-1 active:scale-95 transition-all" data-filter="inflow">
+<span class="w-2 h-2 rounded-full bg-growth-emerald"></span>
+<span>Inflow</span>
+</button>
+<button class="filter-chip flex-shrink-0 h-8 px-3.5 rounded-full bg-surface-subtle text-text-muted hover:bg-surface-hover font-label-md text-label-md flex items-center gap-1 active:scale-95 transition-all" data-filter="outflow">
+<span class="w-2 h-2 rounded-full bg-loss-crimson"></span>
+<span>Outflow</span>
+</button>
+<button class="filter-chip flex-shrink-0 h-8 px-3.5 rounded-full bg-surface-subtle text-text-muted hover:bg-surface-hover font-label-md text-label-md flex items-center gap-1.5 active:scale-95 transition-all" data-filter="flagged">
+<span class="material-symbols-outlined text-[15px] text-primary">flag</span>
+<span>Flagged</span>
+<span class="bg-primary/10 text-primary px-1.5 py-0.2 rounded-full font-numeric-data text-[10px]">2</span>
+</button>
+</div>
+</section>
+<!-- Month Outflow Summary Hero Card -->
+<section class="px-margin pt-2 pb-4">
+<div class="relative overflow-hidden rounded-2xl bg-surface-card shadow-md p-5 transition-shadow hover:shadow-lg">
+<div class="absolute -right-10 -bottom-10 w-36 h-36 rounded-full bg-action-blue-bg pointer-events-none blur-2xl"></div>
+<!-- Card Top Bar -->
+<div class="flex items-center justify-between">
+<div class="flex items-center gap-2">
+<span class="font-label-sm text-label-sm uppercase tracking-wider text-text-subtle font-semibold">October Outflow</span>
+<span class="w-1 h-1 rounded-full bg-outline-variant"></span>
+<span class="font-label-sm text-label-sm text-text-subtle font-medium">31 Days</span>
+</div>
+<div class="flex items-center gap-1 px-2.5 py-1 rounded-full bg-growth-emerald-bg">
+<span class="material-symbols-outlined text-growth-emerald text-[14px]">trending_down</span>
+<span class="font-label-sm text-label-sm text-growth-emerald font-semibold">-4.2% vs last mo</span>
+</div>
+</div>
+<!-- Outflow Hero Balance -->
+<div class="mt-2.5 flex items-baseline gap-2">
+<span class="font-headline-xl-mobile text-headline-xl-mobile font-bold tracking-tight text-text-obsidian">₹92,430.00</span>
+<span class="font-label-md text-label-md text-text-subtle">INR Net</span>
+</div>
+<!-- Segmented Multi-Category Burn Bar -->
+<div class="mt-4">
+<div class="w-full h-3 rounded-full overflow-hidden flex bg-surface-subtle p-0.5 gap-0.5 shadow-inner">
+<div class="h-full rounded-l-full bg-action-blue transition-all duration-500" style="width: 32%;" title="Food &amp; Dining 32%"></div>
+<div class="h-full bg-primary-container transition-all duration-500" style="width: 27%;" title="Housing &amp; Rent 27%"></div>
+<div class="h-full bg-tertiary-container transition-all duration-500" style="width: 15%;" title="Tech &amp; Subscriptions 15%"></div>
+<div class="h-full bg-secondary transition-all duration-500" style="width: 14%;" title="Lifestyle &amp; Gear 14%"></div>
+<div class="h-full rounded-r-full bg-tertiary transition-all duration-500" style="width: 12%;" title="Fuel &amp; Travel 5%"></div>
+</div>
+<!-- Legend Pills Grid -->
+<div class="mt-3 grid grid-cols-3 gap-y-2 gap-x-2 text-text-subtle font-label-sm text-label-sm">
+<div class="flex items-center gap-1.5">
+<span class="w-2 h-2 rounded-full bg-action-blue flex-shrink-0"></span>
+<span class="truncate">Food <strong class="text-text-obsidian font-numeric-data">32%</strong></span>
+</div>
+<div class="flex items-center gap-1.5">
+<span class="w-2 h-2 rounded-full bg-primary-container flex-shrink-0"></span>
+<span class="truncate">Housing <strong class="text-text-obsidian font-numeric-data">27%</strong></span>
+</div>
+<div class="flex items-center gap-1.5">
+<span class="w-2 h-2 rounded-full bg-tertiary-container flex-shrink-0"></span>
+<span class="truncate">Tech <strong class="text-text-obsidian font-numeric-data">15%</strong></span>
+</div>
+<div class="flex items-center gap-1.5">
+<span class="w-2 h-2 rounded-full bg-secondary flex-shrink-0"></span>
+<span class="truncate">Lifestyle <strong class="text-text-obsidian font-numeric-data">14%</strong></span>
+</div>
+<div class="flex items-center gap-1.5">
+<span class="w-2 h-2 rounded-full bg-tertiary flex-shrink-0"></span>
+<span class="truncate">Fuel <strong class="text-text-obsidian font-numeric-data">5%</strong></span>
+</div>
+<div class="flex items-center gap-1.5">
+<span class="w-2 h-2 rounded-full bg-outline-variant flex-shrink-0"></span>
+<span class="truncate">Other <strong class="text-text-obsidian font-numeric-data">7%</strong></span>
+</div>
+</div>
+</div>
+<!-- Sync Status & Card Action Bar -->
+<div class="mt-4 pt-3.5 bg-surface-subtle/50 -mx-5 -mb-5 px-5 py-3 flex items-center justify-between">
+<div class="flex items-center gap-1.5 text-text-subtle">
+<span class="w-2 h-2 rounded-full bg-growth-emerald animate-ping"></span>
+<span class="font-body-sm text-body-sm">Ledger synced 2m ago</span>
+</div>
+<div class="flex items-center gap-2">
+<button class="h-8 px-3 rounded-lg bg-surface-card hover:bg-surface-hover text-text-obsidian shadow-sm font-label-md text-label-md flex items-center gap-1 active:scale-95 transition-transform" id="scanReceiptBtn" title="Scan receipt with OCR">
+<span class="material-symbols-outlined text-[16px] text-action-blue">document_scanner</span>
+<span>Scan</span>
+</button>
+<button class="h-8 px-3 rounded-lg bg-surface-card hover:bg-surface-hover text-text-obsidian shadow-sm font-label-md text-label-md flex items-center gap-1 active:scale-95 transition-transform" id="exportCsvBtn" title="Export monthly records">
+<span class="material-symbols-outlined text-[16px] text-text-subtle">download</span>
+<span>Export CSV</span>
+</button>
+</div>
+</div>
+</div>
+</section>
+<!-- Interactive Monthly Ledger -->
+<section class="flex flex-col w-full" id="ledgerContainer">
+<!-- Group 1: TODAY, 24 OCT -->
+<div class="transaction-group mb-4">
+<div class="sticky top-16 z-20 px-margin py-2 bg-surface-card/95 backdrop-blur-md flex items-center justify-between">
+<div class="flex items-center gap-2">
+<span class="font-headline-sm text-headline-sm font-bold text-text-obsidian">TODAY, 24 OCT</span>
+<span class="px-2 py-0.5 rounded-full bg-surface-subtle font-numeric-data text-[11px] text-text-subtle font-semibold">2 TXNs</span>
+</div>
+<span class="font-numeric-data text-numeric-data font-semibold text-loss-crimson">-₹1,060.00</span>
+</div>
+<div class="px-margin flex flex-col gap-2 pt-1">
+<!-- Item 1: Swiggy -->
+<div class="transaction-row group rounded-2xl bg-surface-card p-3.5 shadow-sm hover:shadow-md transition-all active:scale-[0.99] cursor-pointer flex items-center justify-between" data-category="dining" data-type="outflow">
+<div class="flex items-center gap-3 min-w-0">
+<div class="w-11 h-11 rounded-xl bg-orange-50 text-orange-600 flex items-center justify-center flex-shrink-0 shadow-sm group-hover:scale-105 transition-transform">
+<span class="material-symbols-outlined text-[22px]">restaurant</span>
+</div>
+<div class="flex flex-col min-w-0">
+<div class="flex items-center gap-1.5">
+<span class="font-body-md text-body-md font-semibold text-text-obsidian truncate">Swiggy Gourmet Delivery</span>
+<span class="px-1.5 py-0.2 rounded-md bg-orange-100 text-orange-700 font-label-sm text-[10px] font-bold tracking-wide flex-shrink-0">DINING</span>
+</div>
+<div class="flex items-center gap-1.5 text-text-subtle font-body-sm text-body-sm pt-0.5">
+<span>HDFC Infinia</span>
+<span>•</span>
+<span class="font-numeric-data">14:15</span>
+<span>•</span>
+<span class="text-growth-emerald flex items-center text-[11px]">
+<span class="material-symbols-outlined text-[13px]">verified</span> 5% Reward
+                </span>
+</div>
+</div>
+</div>
+<div class="text-right flex-shrink-0 pl-2">
+<span class="font-numeric-metric text-headline-sm font-bold text-text-obsidian block">-₹640.00</span>
+<span class="font-label-sm text-[11px] text-text-subtle">Food &amp; Dining</span>
+</div>
+</div>
+<!-- Item 2: Blue Tokai -->
+<div class="transaction-row group rounded-2xl bg-surface-card p-3.5 shadow-sm hover:shadow-md transition-all active:scale-[0.99] cursor-pointer flex items-center justify-between" data-category="cafe" data-type="outflow">
+<div class="flex items-center gap-3 min-w-0">
+<div class="w-11 h-11 rounded-xl bg-amber-50 text-amber-700 flex items-center justify-center flex-shrink-0 shadow-sm group-hover:scale-105 transition-transform">
+<span class="material-symbols-outlined text-[22px]">coffee</span>
+</div>
+<div class="flex flex-col min-w-0">
+<div class="flex items-center gap-1.5">
+<span class="font-body-md text-body-md font-semibold text-text-obsidian truncate">Blue Tokai Coffee Roasters</span>
+<span class="px-1.5 py-0.2 rounded-md bg-amber-100 text-amber-800 font-label-sm text-[10px] font-bold tracking-wide flex-shrink-0">CAFE</span>
+</div>
+<div class="flex items-center gap-1.5 text-text-subtle font-body-sm text-body-sm pt-0.5">
+<span>GPay UPI</span>
+<span>•</span>
+<span class="font-numeric-data">10:30</span>
+<span>•</span>
+<span class="text-text-subtle">Indiranagar Roastery</span>
+</div>
+</div>
+</div>
+<div class="text-right flex-shrink-0 pl-2">
+<span class="font-numeric-metric text-headline-sm font-bold text-text-obsidian block">-₹420.00</span>
+<span class="font-label-sm text-[11px] text-text-subtle">Quick Bite</span>
+</div>
+</div>
+</div>
+</div>
+<!-- Group 2: YESTERDAY, 23 OCT -->
+<div class="transaction-group mb-4">
+<div class="sticky top-16 z-20 px-margin py-2 bg-surface-card/95 backdrop-blur-md flex items-center justify-between">
+<div class="flex items-center gap-2">
+<span class="font-headline-sm text-headline-sm font-bold text-text-obsidian">YESTERDAY, 23 OCT</span>
+<span class="px-2 py-0.5 rounded-full bg-growth-emerald-bg font-numeric-data text-[11px] text-growth-emerald font-semibold">3 TXNs</span>
+</div>
+<span class="font-numeric-data text-numeric-data font-semibold text-growth-emerald">Net +₹38,509.00</span>
+</div>
+<div class="px-margin flex flex-col gap-2 pt-1">
+<!-- Item 3: Retainer Wire (Inflow) -->
+<div class="transaction-row group rounded-2xl bg-surface-card p-3.5 shadow-sm hover:shadow-md transition-all active:scale-[0.99] cursor-pointer flex items-center justify-between" data-category="inbound" data-type="inflow">
+<div class="flex items-center gap-3 min-w-0">
+<div class="w-11 h-11 rounded-xl bg-growth-emerald-bg text-growth-emerald flex items-center justify-center flex-shrink-0 shadow-sm group-hover:scale-105 transition-transform">
+<span class="material-symbols-outlined text-[22px]">savings</span>
+</div>
+<div class="flex flex-col min-w-0">
+<div class="flex items-center gap-1.5">
+<span class="font-body-md text-body-md font-semibold text-text-obsidian truncate">Client Retainer Wire • Studio Apex</span>
+<span class="px-1.5 py-0.2 rounded-md bg-growth-emerald-bg text-growth-emerald font-label-sm text-[10px] font-bold tracking-wide flex-shrink-0">INBOUND</span>
+</div>
+<div class="flex items-center gap-1.5 text-text-subtle font-body-sm text-body-sm pt-0.5">
+<span>ICICI Corporate</span>
+<span>•</span>
+<span class="font-numeric-data">16:10</span>
+<span>•</span>
+<span class="text-action-blue font-medium">NEFT Ref #9812</span>
+</div>
+</div>
+</div>
+<div class="text-right flex-shrink-0 pl-2">
+<span class="font-numeric-metric text-headline-sm font-bold text-growth-emerald block">+₹65,000.00</span>
+<span class="font-label-sm text-[11px] text-growth-emerald font-medium">Invoice #104</span>
+</div>
+</div>
+<!-- Item 4: Zerodha Equity (Wealth) -->
+<div class="transaction-row group rounded-2xl bg-surface-card p-3.5 shadow-sm hover:shadow-md transition-all active:scale-[0.99] cursor-pointer flex items-center justify-between" data-category="wealth" data-type="outflow">
+<div class="flex items-center gap-3 min-w-0">
+<div class="w-11 h-11 rounded-xl bg-indigo-50 text-action-blue flex items-center justify-center flex-shrink-0 shadow-sm group-hover:scale-105 transition-transform">
+<span class="material-symbols-outlined text-[22px]">monitoring</span>
+</div>
+<div class="flex flex-col min-w-0">
+<div class="flex items-center gap-1.5">
+<span class="font-body-md text-body-md font-semibold text-text-obsidian truncate">Zerodha Equity Fund Transfer</span>
+<span class="px-1.5 py-0.2 rounded-md bg-indigo-100 text-action-blue font-label-sm text-[10px] font-bold tracking-wide flex-shrink-0">WEALTH</span>
+</div>
+<div class="flex items-center gap-1.5 text-text-subtle font-body-sm text-body-sm pt-0.5">
+<span>Auto-Debit SIP</span>
+<span>•</span>
+<span class="font-numeric-data">09:15</span>
+<span>•</span>
+<span class="text-text-subtle">Nifty 50 Index</span>
+</div>
+</div>
+</div>
+<div class="text-right flex-shrink-0 pl-2">
+<span class="font-numeric-metric text-headline-sm font-bold text-text-obsidian block">-₹25,000.00</span>
+<span class="font-label-sm text-[11px] text-text-subtle">Investment</span>
+</div>
+</div>
+<!-- Item 5: Blinkit Groceries -->
+<div class="transaction-row group rounded-2xl bg-surface-card p-3.5 shadow-sm hover:shadow-md transition-all active:scale-[0.99] cursor-pointer flex items-center justify-between" data-category="supplies" data-type="outflow">
+<div class="flex items-center gap-3 min-w-0">
+<div class="w-11 h-11 rounded-xl bg-yellow-50 text-yellow-800 flex items-center justify-center flex-shrink-0 shadow-sm group-hover:scale-105 transition-transform">
+<span class="material-symbols-outlined text-[22px]">shopping_basket</span>
+</div>
+<div class="flex flex-col min-w-0">
+<div class="flex items-center gap-1.5">
+<span class="font-body-md text-body-md font-semibold text-text-obsidian truncate">Blinkit Daily Essentials</span>
+<span class="px-1.5 py-0.2 rounded-md bg-yellow-100 text-yellow-800 font-label-sm text-[10px] font-bold tracking-wide flex-shrink-0">SUPPLIES</span>
+</div>
+<div class="flex items-center gap-1.5 text-text-subtle font-body-sm text-body-sm pt-0.5">
+<span>HDFC Infinia</span>
+<span>•</span>
+<span class="font-numeric-data">20:04</span>
+<span>•</span>
+<span class="text-text-subtle">Household pantry</span>
+</div>
+</div>
+</div>
+<div class="text-right flex-shrink-0 pl-2">
+<span class="font-numeric-metric text-headline-sm font-bold text-text-obsidian block">-₹1,491.00</span>
+<span class="font-label-sm text-[11px] text-text-subtle">Groceries</span>
+</div>
+</div>
+</div>
+</div>
+<!-- Group 3: 21 OCT -->
+<div class="transaction-group mb-4">
+<div class="sticky top-16 z-20 px-margin py-2 bg-surface-card/95 backdrop-blur-md flex items-center justify-between">
+<div class="flex items-center gap-2">
+<span class="font-headline-sm text-headline-sm font-bold text-text-obsidian">21 OCT</span>
+<span class="px-2 py-0.5 rounded-full bg-surface-subtle font-numeric-data text-[11px] text-text-subtle font-semibold">2 TXNs</span>
+</div>
+<span class="font-numeric-data text-numeric-data font-semibold text-loss-crimson">-₹3,599.00</span>
+</div>
+<div class="px-margin flex flex-col gap-2 pt-1">
+<!-- Item 6: Apple Subscriptions (Flagged 1) -->
+<div class="transaction-row group rounded-2xl bg-surface-card p-3.5 shadow-sm hover:shadow-md transition-all active:scale-[0.99] cursor-pointer flex items-center justify-between" data-category="saas" data-flagged="true" data-type="outflow">
+<div class="flex items-center gap-3 min-w-0">
+<div class="w-11 h-11 rounded-xl bg-slate-100 text-text-obsidian flex items-center justify-center flex-shrink-0 shadow-sm group-hover:scale-105 transition-transform">
+<span class="material-symbols-outlined text-[22px]">devices</span>
+</div>
+<div class="flex flex-col min-w-0">
+<div class="flex items-center gap-1.5">
+<span class="font-body-md text-body-md font-semibold text-text-obsidian truncate">Apple Services Digital</span>
+<span class="px-1.5 py-0.2 rounded-md bg-slate-200 text-text-obsidian font-label-sm text-[10px] font-bold tracking-wide flex-shrink-0">SAAS</span>
+<span class="material-symbols-outlined text-primary text-[15px]" title="Flagged recurring subscription">flag</span>
+</div>
+<div class="flex items-center gap-1.5 text-text-subtle font-body-sm text-body-sm pt-0.5">
+<span>iCloud+ &amp; Music</span>
+<span>•</span>
+<span class="font-numeric-data">02:00</span>
+<span>•</span>
+<span class="text-primary font-medium text-[11px]">Auto Renewed</span>
+</div>
+</div>
+</div>
+<div class="text-right flex-shrink-0 pl-2">
+<span class="font-numeric-metric text-headline-sm font-bold text-text-obsidian block">-₹399.00</span>
+<span class="font-label-sm text-[11px] text-text-subtle">Monthly recurring</span>
+</div>
+</div>
+<!-- Item 7: Shell Fuel Station (Flagged 2) -->
+<div class="transaction-row group rounded-2xl bg-surface-card p-3.5 shadow-sm hover:shadow-md transition-all active:scale-[0.99] cursor-pointer flex items-center justify-between" data-category="auto" data-flagged="true" data-type="outflow">
+<div class="flex items-center gap-3 min-w-0">
+<div class="w-11 h-11 rounded-xl bg-red-50 text-loss-crimson flex items-center justify-center flex-shrink-0 shadow-sm group-hover:scale-105 transition-transform">
+<span class="material-symbols-outlined text-[22px]">local_gas_station</span>
+</div>
+<div class="flex flex-col min-w-0">
+<div class="flex items-center gap-1.5">
+<span class="font-body-md text-body-md font-semibold text-text-obsidian truncate">Shell Fuel Station Varthur</span>
+<span class="px-1.5 py-0.2 rounded-md bg-red-100 text-loss-crimson font-label-sm text-[10px] font-bold tracking-wide flex-shrink-0">AUTO</span>
+<span class="material-symbols-outlined text-primary text-[15px]" title="Flagged for manual review">flag</span>
+</div>
+<div class="flex items-center gap-1.5 text-text-subtle font-body-sm text-body-sm pt-0.5">
+<span>ICICI Debit</span>
+<span>•</span>
+<span class="font-numeric-data">18:30</span>
+<span>•</span>
+<span class="text-text-subtle">V-Power Petrol</span>
+</div>
+</div>
+</div>
+<div class="text-right flex-shrink-0 pl-2">
+<span class="font-numeric-metric text-headline-sm font-bold text-text-obsidian block">-₹3,200.00</span>
+<span class="font-label-sm text-[11px] text-text-subtle">Fuel &amp; Vehicle</span>
+</div>
+</div>
+</div>
+</div>
+</section>
+<!-- Empty state container (hidden by default) -->
+<div class="hidden px-margin py-12 flex flex-col items-center justify-center text-center" id="ledgerEmptyState">
+<div class="w-14 h-14 rounded-2xl bg-surface-subtle flex items-center justify-center text-text-subtle mb-3">
+<span class="material-symbols-outlined text-[32px]">filter_alt_off</span>
+</div>
+<span class="font-headline-sm text-headline-sm font-bold text-text-obsidian">No transactions match</span>
+<p class="font-body-sm text-body-sm text-text-subtle max-w-xs mt-1">Try resetting the filter pills or adjust your search keywords.</p>
+<button class="mt-4 px-4 py-2 rounded-xl bg-action-blue text-on-primary font-label-md text-label-md shadow-sm active:scale-95 transition-transform" id="resetFiltersBtn">
+      Reset All Filters
+    </button>
+</div>
+<!-- Interactive Quick Action Toast Notification Banner -->
+<div class="fixed bottom-20 inset-x-4 z-40 bg-inverse-surface text-inverse-on-surface px-4 py-3 rounded-xl shadow-xl flex items-center justify-between transition-all duration-300 opacity-0 translate-y-6 pointer-events-none" id="toastNotification">
+<div class="flex items-center gap-2.5">
+<span class="material-symbols-outlined text-[20px] text-growth-emerald" id="toastIcon">check_circle</span>
+<span class="font-body-md text-body-md font-medium" id="toastMessage">Action completed successfully</span>
+</div>
+<button class="text-surface-subtle hover:text-white p-1" id="dismissToast">
+<span class="material-symbols-outlined text-[18px]">close</span>
+</button>
+</div>
+</div>
+<script>
+  (function () {
+    const searchInput = document.getElementById('searchTransactions');
+    const clearSearchBtn = document.getElementById('clearSearchBtn');
+    const filterChips = document.querySelectorAll('.filter-chip');
+    const rows = document.querySelectorAll('.transaction-row');
+    const groups = document.querySelectorAll('.transaction-group');
+    const emptyState = document.getElementById('ledgerEmptyState');
+    const resetFiltersBtn = document.getElementById('resetFiltersBtn');
+    const toast = document.getElementById('toastNotification');
+    const toastMessage = document.getElementById('toastMessage');
+    const toastIcon = document.getElementById('toastIcon');
+    const dismissToast = document.getElementById('dismissToast');
+    const exportCsvBtn = document.getElementById('exportCsvBtn');
+    const scanReceiptBtn = document.getElementById('scanReceiptBtn');
+
+    let currentFilter = 'all';
+    let currentQuery = '';
+    let toastTimeout;
+
+    function showToast(message, icon = 'check_circle', isError = false) {
+      if (toastTimeout) clearTimeout(toastTimeout);
+      toastMessage.textContent = message;
+      toastIcon.textContent = icon;
+      toastIcon.className = 'material-symbols-outlined text-[20px] ' + (isError ? 'text-loss-crimson' : 'text-growth-emerald');
+      toast.classList.remove('opacity-0', 'translate-y-6', 'pointer-events-none');
+      toast.classList.add('opacity-100', 'translate-y-0', 'pointer-events-auto');
+
+      toastTimeout = setTimeout(() => {
+        hideToast();
+      }, 3200);
+    }
+
+    function hideToast() {
+      toast.classList.add('opacity-0', 'translate-y-6', 'pointer-events-none');
+      toast.classList.remove('opacity-100', 'translate-y-0', 'pointer-events-auto');
+    }
+
+    if (dismissToast) {
+      dismissToast.addEventListener('click', hideToast);
+    }
+
+    function filterTransactions() {
+      let visibleCount = 0;
+
+      rows.forEach(row => {
+        const text = row.textContent.toLowerCase();
+        const type = row.dataset.type;
+        const isFlagged = row.dataset.flagged === 'true';
+
+        let matchesFilter = false;
+        if (currentFilter === 'all' || currentFilter === 'month') {
+          matchesFilter = true;
+        } else if (currentFilter === 'inflow' && type === 'inflow') {
+          matchesFilter = true;
+        } else if (currentFilter === 'outflow' && type === 'outflow') {
+          matchesFilter = true;
+        } else if (currentFilter === 'flagged' && isFlagged) {
+          matchesFilter = true;
+        }
+
+        const matchesQuery = !currentQuery || text.includes(currentQuery);
+
+        if (matchesFilter && matchesQuery) {
+          row.style.display = 'flex';
+          visibleCount++;
+        } else {
+          row.style.display = 'none';
+        }
+      });
+
+      // Update groups visibility based on visible children
+      groups.forEach(group => {
+        const groupRows = group.querySelectorAll('.transaction-row');
+        let anyVisible = false;
+        groupRows.forEach(r => {
+          if (r.style.display !== 'none') anyVisible = true;
+        });
+        group.style.display = anyVisible ? 'block' : 'none';
+      });
+
+      if (emptyState) {
+        emptyState.classList.toggle('hidden', visibleCount > 0);
+      }
+    }
+
+    // Filter Chips Event
+    filterChips.forEach(chip => {
+      chip.addEventListener('click', () => {
+        filterChips.forEach(c => {
+          c.classList.remove('bg-text-obsidian', 'text-surface-card');
+          c.classList.add('bg-surface-subtle', 'text-text-muted');
+        });
+        chip.classList.add('bg-text-obsidian', 'text-surface-card');
+        chip.classList.remove('bg-surface-subtle', 'text-text-muted');
+
+        currentFilter = chip.dataset.filter;
+        filterTransactions();
+      });
+    });
+
+    // Search Input
+    if (searchInput) {
+      searchInput.addEventListener('input', (e) => {
+        currentQuery = e.target.value.trim().toLowerCase();
+        if (clearSearchBtn) {
+          clearSearchBtn.classList.toggle('hidden', currentQuery.length === 0);
+        }
+        filterTransactions();
+      });
+    }
+
+    if (clearSearchBtn) {
+      clearSearchBtn.addEventListener('click', () => {
+        searchInput.value = '';
+        currentQuery = '';
+        clearSearchBtn.classList.add('hidden');
+        filterTransactions();
+        searchInput.focus();
+      });
+    }
+
+    if (resetFiltersBtn) {
+      resetFiltersBtn.addEventListener('click', () => {
+        const allChip = document.querySelector('[data-filter="all"]');
+        if (allChip) allChip.click();
+        if (searchInput) {
+          searchInput.value = '';
+          currentQuery = '';
+          if (clearSearchBtn) clearSearchBtn.classList.add('hidden');
+        }
+        filterTransactions();
+      });
+    }
+
+    // Export Action
+    if (exportCsvBtn) {
+      exportCsvBtn.addEventListener('click', () => {
+        showToast('Exporting 38 records to Kyros_Oct2024.csv...', 'download_done');
+      });
+    }
+
+    // Scan OCR Action
+    if (scanReceiptBtn) {
+      scanReceiptBtn.addEventListener('click', () => {
+        showToast('Opening Kyros Smart Receipt Camera...', 'photo_camera');
+      });
+    }
+
+    // Row Click Feedback
+    rows.forEach(row => {
+      row.addEventListener('click', () => {
+        const merchant = row.querySelector('.font-semibold.truncate')?.textContent || 'Transaction';
+        showToast(`Opened inspection view for ${merchant}`, 'receipt_long');
+      });
+    });
+  })();
+</script></main><nav class="fixed bottom-0 inset-x-0 z-50 pb-safe bg-surface-card/95 backdrop-blur-xl shadow-[0_-1px_12px_rgba(0,0,0,0.04)]" data-active-classes="text-action-blue font-semibold scale-100"><div class="flex justify-around items-center h-16 px-space-sm"><a class="flex-1 flex flex-col items-center justify-center h-12 min-w-[44px] text-text-subtle hover:text-text-obsidian transition-all group" data-path="home" href="#"><span class="material-symbols-outlined text-[24px] group-hover:scale-105 transition-transform">dashboard</span><span class="font-label-sm text-label-sm tracking-tight mt-0.5">Home</span></a><a aria-current="page" class="flex-1 flex flex-col items-center justify-center h-12 min-w-[44px] transition-all group text-action-blue font-semibold scale-100" data-path="activity" href="#"><span class="material-symbols-outlined text-[24px] group-hover:scale-105 transition-transform">receipt_long</span><span class="font-label-sm text-label-sm tracking-tight mt-0.5">Activity</span></a><a class="flex-1 flex flex-col items-center justify-center h-12 min-w-[44px] text-text-subtle hover:text-text-obsidian transition-all group" data-path="budgets" href="#"><span class="material-symbols-outlined text-[24px] group-hover:scale-105 transition-transform">pie_chart</span><span class="font-label-sm text-label-sm tracking-tight mt-0.5">Budgets</span></a><a class="flex-1 flex flex-col items-center justify-center h-12 min-w-[44px] text-text-subtle hover:text-text-obsidian transition-all group" data-path="accounts" href="#"><span class="material-symbols-outlined text-[24px] group-hover:scale-105 transition-transform">account_balance_wallet</span><span class="font-label-sm text-label-sm tracking-tight mt-0.5">Accounts</span></a></div></nav></body></html>
