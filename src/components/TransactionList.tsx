@@ -1,88 +1,46 @@
-import { memo, useCallback, type ReactElement } from 'react';
-import {
-  FlatList,
-  RefreshControl,
-  StyleSheet,
-  View,
-  type ListRenderItemInfo,
-} from 'react-native';
-
+import { SectionList, RefreshControl, Text, View, Pressable } from 'react-native';
+import { useNavigation } from '@react-navigation/native';
+import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
+import { groupActivityByDate } from '../lib/activity';
+import { formatDisplayDate, todayISO } from '../lib/dates';
+import { formatMinorUnits } from '../lib/money';
+import type { RootStackParamList } from '../navigation/types';
 import type { Transaction } from '../storage';
-import { responsivePageWidthStyle } from '../theme/layout';
-import { useTheme, useThemedStyles } from '../theme/ThemeContext';
-import { type ThemeColors, spacing } from '../theme/theme';
-import TransactionRow from './TransactionRow';
+import { useTransactions } from '../state/TransactionsContext';
+import { useTheme } from '../theme/ThemeContext';
+import { designColors } from '../theme/theme';
+import { ActivityIcon } from './ActivityIcon';
+import type { ReactElement } from 'react';
 
-const TransactionSeparator = memo(function TransactionSeparator() {
-  const styles = useThemedStyles(createStyles);
-  return <View style={styles.separator} />;
-});
-
-const TransactionList = memo(function TransactionList({
-  transactions,
-  refreshing,
-  onRefresh,
-  onEdit,
-  onDelete,
-  header,
-  emptyComponent,
-}: {
-  transactions: Transaction[];
-  refreshing: boolean;
-  onRefresh: () => void;
-  onEdit: (transaction: Transaction) => void;
-  onDelete: (transaction: Transaction) => void;
-  /** Scrolls with the rows so filters never permanently steal list height. */
-  header?: ReactElement;
-  /** Shown between the header and the rows when nothing matches. */
-  emptyComponent?: ReactElement;
+export default function TransactionList({ transactions, refreshing, onRefresh, header, emptyComponent }: {
+  transactions: Transaction[]; refreshing: boolean; onRefresh: () => void;
+  onEdit: (transaction: Transaction) => void; onDelete: (transaction: Transaction) => void;
+  header?: ReactElement; emptyComponent?: ReactElement;
 }) {
-  const styles = useThemedStyles(createStyles);
-  const { colors } = useTheme();
-  const keyExtractor = useCallback((item: Transaction) => String(item.id), []);
-  const renderItem = useCallback(
-    ({ item }: ListRenderItemInfo<Transaction>) => (
-      <TransactionRow transaction={item} onEdit={onEdit} onDelete={onDelete} />
-    ),
-    [onEdit, onDelete]
-  );
-
-  return (
-    <FlatList
-      style={styles.list}
-      data={transactions}
-      keyExtractor={keyExtractor}
-      renderItem={renderItem}
-      ItemSeparatorComponent={TransactionSeparator}
-      contentContainerStyle={styles.content}
-      ListHeaderComponent={header}
-      ListEmptyComponent={emptyComponent}
-      refreshControl={
-        <RefreshControl
-          refreshing={refreshing}
-          onRefresh={onRefresh}
-          colors={[colors.primary]}
-          tintColor={colors.primary}
-        />
-      }
-      accessibilityLabel="Saved transactions, newest first"
-    />
-  );
-});
-
-export default TransactionList;
-
-const createStyles = (colors: ThemeColors) => StyleSheet.create({
-  list: {
-    flex: 1,
-  },
-  content: {
-    ...responsivePageWidthStyle,
-    flexGrow: 1,
-    paddingHorizontal: spacing.md,
-    paddingBottom: spacing.xxl,
-  },
-  separator: {
-    height: spacing.md,
-  },
-});
+  const { isDark, colors } = useTheme();
+  const c = designColors[isDark ? 'dark' : 'light'];
+  const { categories, accounts } = useTransactions();
+  const navigation = useNavigation<NativeStackNavigationProp<RootStackParamList>>();
+  const today = todayISO();
+  return <SectionList
+    sections={groupActivityByDate(transactions)}
+    keyExtractor={(item) => String(item.id)}
+    stickySectionHeadersEnabled={false}
+    contentContainerStyle={{ flexGrow: 1, paddingHorizontal: 16, paddingBottom: 32 }}
+    ListHeaderComponent={header} ListEmptyComponent={emptyComponent}
+    refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} colors={[colors.primary]} tintColor={colors.primary} />}
+    renderSectionHeader={({ section }) => <View style={{ flexDirection: 'row', alignItems: 'center', marginTop: 22, marginBottom: 12, gap: 8 }}>
+      <Text accessibilityRole="header" style={{ color: c.text, fontWeight: '700', fontSize: 15, flex: 1 }}>{section.date === today ? 'TODAY, ' : ''}{formatDisplayDate(section.date).toUpperCase()}  <Text style={{ color: c.muted, fontSize: 11 }}>{section.data.length} TXNs</Text></Text>
+      <Text style={{ color: section.total >= 0 ? colors.income : colors.expense, fontWeight: '700' }}>{section.total >= 0 ? '+' : '−'}{formatMinorUnits(Math.abs(section.total))}</Text>
+    </View>}
+    renderItem={({ item }) => {
+      const category = categories.find(x => x.id === item.categoryId);
+      const account = accounts.find(x => x.id === item.accountId);
+      return <Pressable accessibilityRole="button" accessibilityLabel={`View ${item.description || category?.name || 'transaction'}, ${formatMinorUnits(item.amountMinor)}`} onPress={() => navigation.navigate('TransactionDetail', { transactionId: item.id })} style={{ minHeight: 84, marginBottom: 8, padding: 14, borderRadius: 16, backgroundColor: c.card, flexDirection: 'row', alignItems: 'center', gap: 12, borderWidth: 1, borderColor: c.border }}>
+        <View style={{ width: 44, height: 44, borderRadius: 12, backgroundColor: c.inset, justifyContent: 'center', alignItems: 'center' }}><ActivityIcon name="transaction" color={c.action} /></View>
+        <View style={{ flex: 1 }}><Text numberOfLines={1} style={{ color: c.text, fontSize: 15, fontWeight: '700' }}>{item.description || category?.name || 'Transaction'}</Text><Text numberOfLines={1} style={{ color: c.muted, fontSize: 12, marginTop: 5 }}>{account?.name ?? 'Unlinked'} · {category?.name ?? 'Uncategorized'}</Text></View>
+        <Text style={{ color: item.type === 'income' ? colors.income : c.text, fontWeight: '700', fontSize: 15 }}>{item.type === 'income' ? '+' : '−'}{formatMinorUnits(item.amountMinor)}</Text>
+      </Pressable>;
+    }}
+  />;
+}
