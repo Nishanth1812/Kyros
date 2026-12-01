@@ -322,4 +322,22 @@ describe('syncEngine (draft)', () => {
       await expect(applySyncDelta(db, delta)).rejects.toThrow(/unknown entityType/i);
     } finally { close(); }
   });
+  it('rejects a new synced budget on an archived category', async () => {
+    const { db, close } = createBunSqliteAdapter();
+    try {
+      await initializeSchema(db);
+      const expense = await db.getFirstAsync<{ id: number }>(
+        "SELECT id FROM categories WHERE type = 'expense' LIMIT 1;"
+      );
+      await db.runAsync('UPDATE categories SET is_archived = 1 WHERE id = ?;', expense!.id);
+      const result = await applySyncDelta(db, {
+        version: 1, clientTimestamp: 3000, sinceTimestamp: 0,
+        changes: { transactions: [], categories: [], goals: [], recurring: [], budgets: [
+          { id: 77, categoryId: expense!.id, amountMinor: 5000, updatedAt: 3000 },
+        ] }, tombstones: [],
+      });
+      expect(result.budgets.skipped).toBe(1);
+      expect(await db.getFirstAsync<{ id: number }>('SELECT id FROM budgets WHERE id = 77;')).toBeNull();
+    } finally { close(); }
+  });
 });

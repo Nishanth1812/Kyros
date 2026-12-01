@@ -62,7 +62,7 @@ function lastChanged(updatedAt: unknown, createdAt: number): number {
 
 interface SyncStateCache {
   tombstones: Map<string, number>;
-  categories: Map<number, { type: TransactionType; updatedAt: number }>;
+  categories: Map<number, { type: TransactionType; updatedAt: number; isArchived: boolean }>;
   transactions: Map<number, number>;
   budgetsById: Map<number, { categoryId: number | null; updatedAt: number }>;
   budgetsByScope: Map<number | null, { id: number; updatedAt: number }>;
@@ -79,8 +79,8 @@ async function loadSyncStateCache(tx: SQLiteDatabaseLike): Promise<SyncStateCach
     tx.getAllAsync<{ entity_type: string; entity_id: number; deleted_at: number }>(
       'SELECT entity_type, entity_id, deleted_at FROM deleted_tombstones;'
     ),
-    tx.getAllAsync<{ id: number; type: TransactionType; updated_at: number | null }>(
-      'SELECT id, type, updated_at FROM categories;'
+    tx.getAllAsync<{ id: number; type: TransactionType; is_archived: number; updated_at: number | null }>(
+      'SELECT id, type, is_archived, updated_at FROM categories;'
     ),
     tx.getAllAsync<{ id: number; created_at: number; updated_at: number | null }>(
       'SELECT id, created_at, updated_at FROM transactions;'
@@ -104,9 +104,13 @@ async function loadSyncStateCache(tx: SQLiteDatabaseLike): Promise<SyncStateCach
     if (row.deleted_at > prev) tombstones.set(key, row.deleted_at);
   }
 
-  const categories = new Map<number, { type: TransactionType; updatedAt: number }>();
+  const categories = new Map<number, { type: TransactionType; updatedAt: number; isArchived: boolean }>();
   for (const row of catRows) {
-    categories.set(row.id, { type: row.type, updatedAt: toEpochMs(row.updated_at) });
+    categories.set(row.id, {
+      type: row.type,
+      updatedAt: toEpochMs(row.updated_at),
+      isArchived: row.is_archived === 1,
+    });
   }
 
   const transactions = new Map<number, number>();
@@ -359,7 +363,11 @@ async function applyCategory(
       );
       counts.inserted += 1;
     }
-    cache.categories.set(category.id, { type: category.type, updatedAt: incomingTimestamp });
+    cache.categories.set(category.id, {
+      type: category.type,
+      updatedAt: incomingTimestamp,
+      isArchived: Boolean(category.isArchived),
+    });
     await resurrectIfNewer(storage, cache, 'category', category.id, incomingTimestamp);
   } catch (error) {
     if (!isConstraintError(error)) throw error;
@@ -482,6 +490,10 @@ async function applyBudget(
   if (categoryId !== null) {
     const category = cache.categories.get(categoryId);
     if (!category || category.type !== 'expense') {
+      counts.skipped += 1;
+      return;
+    }
+    if (category.isArchived && !cache.budgetsById.has(budget.id)) {
       counts.skipped += 1;
       return;
     }
