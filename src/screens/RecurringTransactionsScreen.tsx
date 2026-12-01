@@ -13,7 +13,6 @@ import {
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { Ionicons } from '@expo/vector-icons';
 
 import ScreenHeader from '../components/ScreenHeader';
 import { todayISO } from '../lib/dates';
@@ -189,7 +188,7 @@ export default function RecurringTransactionsScreen({ navigation }: Props) {
           {recurring.map((item) => (
             <View key={item.id} style={styles.scheduleCard}>
               <View style={styles.cardHeaderRow}>
-                <View style={styles.iconTile}><Ionicons name="repeat" size={24} color={colors.primary} /></View>
+                <View style={styles.iconTile}><Text style={{ fontSize: 22, color: colors.primary }} accessible={false}>↻</Text></View>
                 <View style={styles.headerLeft}>
                   <Text style={styles.cardTitle}>{item.description || getCategoryName(item.categoryId)}</Text>
                   <Text style={styles.categorySubtext}>
