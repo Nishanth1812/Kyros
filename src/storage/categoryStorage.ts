@@ -20,6 +20,20 @@ interface CategoryRow {
   updated_at?: number;
 }
 
+function isUniqueConstraintError(error: unknown): boolean {
+  const message = error instanceof Error ? error.message : String(error);
+  return /unique constraint/i.test(message);
+}
+
+function duplicateNameValidationError(): CategoryValidationError {
+  return new CategoryValidationError([
+    {
+      field: 'name',
+      message: 'A category with this name already exists for this type.',
+    },
+  ]);
+}
+
 function rowToCategory(row: CategoryRow): Category {
   return {
     id: row.id,
@@ -90,22 +104,24 @@ export function createCategoryStorage(db: SQLiteDatabaseLike): CategoryStorage {
           name
         );
         if (duplicate) {
-          throw new CategoryValidationError([
-            {
-              field: 'name',
-              message: 'A category with this name already exists for this type.',
-            },
-          ]);
+          throw duplicateNameValidationError();
         }
 
         const now = Date.now();
-        const result = await tx.runAsync(
-          `INSERT INTO categories (type, name, is_builtin, is_archived, updated_at) VALUES (?, ?, 0, 0, ?);`,
-          type,
-          name,
-          now
-        );
-        return { id: result.lastInsertRowId, type, name, isBuiltin: false, isArchived: false, updatedAt: now };
+        try {
+          const result = await tx.runAsync(
+            `INSERT INTO categories (type, name, is_builtin, is_archived, updated_at) VALUES (?, ?, 0, 0, ?);`,
+            type,
+            name,
+            now
+          );
+          return { id: result.lastInsertRowId, type, name, isBuiltin: false, isArchived: false, updatedAt: now };
+        } catch (error) {
+          if (isUniqueConstraintError(error)) {
+            throw duplicateNameValidationError();
+          }
+          throw error;
+        }
       });
     },
 
@@ -134,21 +150,23 @@ export function createCategoryStorage(db: SQLiteDatabaseLike): CategoryStorage {
           id
         );
         if (duplicate) {
-          throw new CategoryValidationError([
-            {
-              field: 'name',
-              message: 'A category with this name already exists for this type.',
-            },
-          ]);
+          throw duplicateNameValidationError();
         }
 
         const now = Date.now();
-        await tx.runAsync(
-          `UPDATE categories SET name = ?, updated_at = ? WHERE id = ?;`,
-          validatedName,
-          now,
-          id
-        );
+        try {
+          await tx.runAsync(
+            `UPDATE categories SET name = ?, updated_at = ? WHERE id = ?;`,
+            validatedName,
+            now,
+            id
+          );
+        } catch (error) {
+          if (isUniqueConstraintError(error)) {
+            throw duplicateNameValidationError();
+          }
+          throw error;
+        }
 
         return {
           id,

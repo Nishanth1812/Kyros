@@ -237,7 +237,9 @@ describe('Financial Goals and Budget Warning Calculations', () => {
           await db.getAllAsync("SELECT entity_id FROM deleted_tombstones WHERE entity_type = 'goal';")
         ).toHaveLength(0);
 
-        // A clean retry removes the row and records exactly one marker.
+        // A clean retry removes the row and records exactly one marker newer than updated_at.
+        const futureUpdatedAt = Date.now() + 60_000;
+        await db.runAsync('UPDATE financial_goals SET updated_at = ? WHERE id = ?;', futureUpdatedAt, goal.id);
         await storage.deleteGoal(goal.id);
         expect(await storage.listGoals()).toHaveLength(0);
         const markers = await db.getAllAsync<{ entity_id: number; deleted_at: number }>(
@@ -245,7 +247,7 @@ describe('Financial Goals and Budget Warning Calculations', () => {
         );
         expect(markers).toHaveLength(1);
         expect(markers[0].entity_id).toBe(goal.id);
-        expect(markers[0].deleted_at).toBeGreaterThan(0);
+        expect(markers[0].deleted_at).toBeGreaterThan(futureUpdatedAt);
       } finally {
         close();
       }

@@ -3,6 +3,7 @@ import { describe, expect, test } from 'bun:test';
 import {
   BudgetValidationError,
   createBudgetStorage,
+  createCategoryStorage,
   createTransactionStorage,
   type SQLiteDatabaseLike,
 } from '../src/storage';
@@ -129,6 +130,26 @@ describe('budget storage', () => {
 
       await expect(
         budgets.saveBudget({ categoryId: income, amountMinor: 1000 })
+      ).rejects.toBeInstanceOf(BudgetValidationError);
+
+      const categories = createCategoryStorage(db);
+      const custom = await categories.createCategory({ type: 'expense', name: 'Temporary' });
+      const existingOnCustom = await budgets.saveBudget({
+        categoryId: custom.id,
+        amountMinor: 1500,
+      });
+      await categories.archiveCategory(custom.id, true);
+      // Existing budget on an archived category can still be updated.
+      const editedArchived = await budgets.saveBudget({
+        categoryId: custom.id,
+        amountMinor: 2500,
+      });
+      expect(editedArchived.id).toBe(existingOnCustom.id);
+      await budgets.deleteBudget(existingOnCustom.id);
+
+      // Creating a brand-new budget for an archived category is rejected.
+      await expect(
+        budgets.saveBudget({ categoryId: custom.id, amountMinor: 1000 })
       ).rejects.toBeInstanceOf(BudgetValidationError);
 
       expect(await budgets.listBudgets()).toEqual(savedBefore);

@@ -89,10 +89,11 @@ function assertValidBudgetInput(input: NewBudgetInput): {
 
 async function assertExpenseCategory(
   db: SQLiteDatabaseLike,
-  categoryId: number
+  categoryId: number,
+  allowArchived: boolean
 ): Promise<void> {
-  const category = await db.getFirstAsync<{ id: number; type: TransactionType }>(
-    'SELECT id, type FROM categories WHERE id = ?;',
+  const category = await db.getFirstAsync<{ id: number; type: TransactionType; is_archived: number }>(
+    'SELECT id, type, is_archived FROM categories WHERE id = ?;',
     categoryId
   );
   if (!category) {
@@ -105,6 +106,14 @@ async function assertExpenseCategory(
       {
         field: 'categoryId',
         message: 'Only expense categories can have a budget.',
+      },
+    ]);
+  }
+  if (!allowArchived && category.is_archived === 1) {
+    throw new BudgetValidationError([
+      {
+        field: 'categoryId',
+        message: 'Archived categories cannot be given a new budget.',
       },
     ]);
   }
@@ -134,10 +143,6 @@ export function createBudgetStorage(db: SQLiteDatabaseLike): BudgetStorage {
 
       const { categoryId, amountMinor } = assertValidBudgetInput(input);
       return withAtomicTransaction(db, async (tx) => {
-        if (categoryId !== null) {
-          await assertExpenseCategory(tx, categoryId);
-        }
-
         // A select-then-write upsert avoids UPSERT syntax, which older Android
         // SQLite versions do not support. The unique index still guarantees one
         // row per scope.
@@ -145,6 +150,12 @@ export function createBudgetStorage(db: SQLiteDatabaseLike): BudgetStorage {
           'SELECT id, updated_at FROM budgets WHERE category_id IS ?;',
           categoryId
         );
+        if (categoryId !== null) {
+          // Existing budgets on archived categories stay editable/removable,
+          // matching BudgetsScreen, while new budgets on archived categories
+          // are rejected.
+          await assertExpenseCategory(tx, categoryId, existing !== null);
+        }
         const updatedAt = Math.max(Date.now(), (existing?.updated_at ?? 0) + 1);
 
         if (existing) {

@@ -1,5 +1,6 @@
 import { createInitGuard } from './initGuard';
 import { initializeSchema } from './schema';
+import { createSyncStorage } from './syncStorage';
 import { withAtomicTransaction } from './transaction';
 import { isValidCalendarDate } from './validation';
 import {
@@ -196,15 +197,17 @@ export function createGoalStorage(db: SQLiteDatabaseLike): GoalStorage {
       }
 
       const executeDelete = async (tx: SQLiteDatabaseLike) => {
-        const deleted = await tx.runAsync(`DELETE FROM financial_goals WHERE id = ?;`, id);
-        // A marker must describe a real deletion; an unknown id is a no-op.
-        if (deleted.changes === 0) return;
-        const now = Date.now();
-        await tx.runAsync(
-          `INSERT INTO deleted_tombstones (entity_type, entity_id, deleted_at) VALUES ('goal', ?, ?);`,
-          id,
-          now
+        const existing = await tx.getFirstAsync<{ created_at: number; updated_at: number }>(
+          'SELECT created_at, updated_at FROM financial_goals WHERE id = ?;',
+          id
         );
+        // A marker must describe a real deletion; an unknown id is a no-op.
+        if (!existing) return;
+        const lastChanged = existing.updated_at > 0 ? existing.updated_at : existing.created_at;
+        const deletedAt = Math.max(Date.now(), lastChanged + 1);
+        const txSyncStorage = createSyncStorage(tx, { initialized: true });
+        await txSyncStorage.recordTombstone('goal', id, deletedAt);
+        await tx.runAsync(`DELETE FROM financial_goals WHERE id = ?;`, id);
       };
 
       await withAtomicTransaction(db, (tx) => executeDelete(tx));

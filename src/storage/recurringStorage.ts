@@ -2,6 +2,7 @@ import { calculateNextDueDate } from '../lib/recurringEngine';
 import { isValidCalendarDate } from './validation';
 import { createInitGuard } from './initGuard';
 import { initializeSchema } from './schema';
+import { createSyncStorage } from './syncStorage';
 import { withAtomicTransaction } from './transaction';
 import {
   NewRecurringInput,
@@ -228,15 +229,17 @@ export function createRecurringStorage(db: SQLiteDatabaseLike): RecurringStorage
       }
 
       const executeDelete = async (tx: SQLiteDatabaseLike) => {
-        const deleted = await tx.runAsync(`DELETE FROM recurring_transactions WHERE id = ?;`, id);
-        // A marker must describe a real deletion; an unknown id is a no-op.
-        if (deleted.changes === 0) return;
-        const now = Date.now();
-        await tx.runAsync(
-          `INSERT INTO deleted_tombstones (entity_type, entity_id, deleted_at) VALUES ('recurring', ?, ?);`,
-          id,
-          now
+        const existing = await tx.getFirstAsync<{ created_at: number; updated_at: number }>(
+          'SELECT created_at, updated_at FROM recurring_transactions WHERE id = ?;',
+          id
         );
+        // A marker must describe a real deletion; an unknown id is a no-op.
+        if (!existing) return;
+        const lastChanged = existing.updated_at > 0 ? existing.updated_at : existing.created_at;
+        const deletedAt = Math.max(Date.now(), lastChanged + 1);
+        const txSyncStorage = createSyncStorage(tx, { initialized: true });
+        await txSyncStorage.recordTombstone('recurring', id, deletedAt);
+        await tx.runAsync(`DELETE FROM recurring_transactions WHERE id = ?;`, id);
       };
 
       await withAtomicTransaction(db, (tx) => executeDelete(tx));
