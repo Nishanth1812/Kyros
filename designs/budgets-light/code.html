@@ -1,0 +1,396 @@
+<!DOCTYPE html>
+
+<html class="light" lang="en"><head><meta charset="utf-8"/><meta content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" name="viewport"/><meta content="mobile_tab" name="shell-type"/><link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200" rel="stylesheet"/><link href="https://fonts.googleapis.com" rel="preconnect"/><link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Space+Grotesk:wght@500;600;700&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/><style>@layer base{html,body{width:100%;margin:0;padding:0;background-color:#ffffff;}body{overscroll-behavior-y:none;-webkit-tap-highlight-color:transparent;font-family:'Inter',sans-serif;color:#0F172A;}.pb-safe{padding-bottom:env(safe-area-inset-bottom,0px);}.pt-safe{padding-top:env(safe-area-inset-top,0px);}}::-webkit-scrollbar{display:none;}</style><script src="https://cdn.tailwindcss.com"></script><script id="tailwind-config">tailwind.config = { darkMode: "class", theme: { extend: { colors: { "on-secondary-container": "#00714d", "loss-crimson-bg": "rgba(239, 68, 68, 0.08)", "error-container": "#ffdad6", "outline-variant": "#c3c6d7", "inverse-on-surface": "#eef0ff", "text-obsidian": "#0F172A", "primary-fixed-dim": "#b4c5ff", "on-surface-variant": "#434655", "inverse-surface": "#283044", "canvas-base": "#F8F9FA", "tertiary-container": "#5e6e85", "inverse-primary": "#b4c5ff", "on-error-container": "#93000a", "surface-container-highest": "#dae2fd", "secondary-container": "#6cf8bb", "on-primary-fixed-variant": "#003ea8", "outline": "#737686", "primary-container": "#2563eb", "secondary-fixed": "#6ffbbe", "secondary-fixed-dim": "#4edea3", "on-primary": "#ffffff", "surface-hover": "#E2E8F0", "on-tertiary-container": "#e9f0ff", "secondary": "#006c49", "surface": "#faf8ff", "on-tertiary-fixed-variant": "#38485d", "on-primary-container": "#eeefff", "surface-tint": "#0053db", "on-secondary-fixed": "#002113", "surface-bright": "#faf8ff", "text-subtle": "#64748B", "surface-dim": "#d2d9f4", "on-tertiary": "#ffffff", "tertiary": "#46566c", "text-muted": "#334155", "surface-container-high": "#e2e7ff", "surface-variant": "#dae2fd", "on-error": "#ffffff", "on-secondary": "#ffffff", "background": "#faf8ff", "loss-crimson": "#EF4444", "on-surface": "#131b2e", "surface-container": "#eaedff", "on-tertiary-fixed": "#0b1c30", "error": "#ba1a1a", "surface-subtle": "#F1F5F9", "border-hairline": "rgba(0, 0, 0, 0.08)", "on-primary-fixed": "#00174b", "growth-emerald-bg": "rgba(16, 185, 129, 0.08)", "primary": "#004ac6", "surface-container-lowest": "#ffffff", "on-background": "#131b2e", "growth-emerald": "#10B981", "border-strong": "rgba(0, 0, 0, 0.16)", "primary-fixed": "dbe1ff", "action-blue": "#2563EB", "tertiary-fixed-dim": "#b7c8e1", "on-secondary-fixed-variant": "#005236", "tertiary-fixed": "#d3e4fe", "surface-container-low": "#f2f3ff", "surface-card": "#FFFFFF", "action-blue-bg": "rgba(37, 99, 235, 0.08)" }, borderRadius: { "DEFAULT": "0.25rem", "lg": "0.5rem", "xl": "0.75rem", "full": "9999px" }, spacing: { "space-lg": "1.25rem", "space-xl": "2rem", "space-xs": "0.25rem", "gutter-desktop": "1.5rem", "margin": "1rem", "space-sm": "0.5rem", "space-md": "0.75rem", "gutter": "1rem", "margin-desktop": "2rem" }, fontFamily: { "label-sm": ["Inter"], "numeric-metric": ["Space Grotesk"], "numeric-data": ["Space Grotesk"], "headline-sm": ["Space Grotesk"], "body-sm": ["Inter"], "label-md": ["Inter"], "body-md": ["Inter"], "headline-xl": ["Space Grotesk"], "headline-lg-mobile": ["Space Grotesk"], "label-lg": ["Inter"], "body-lg": ["Inter"], "headline-md": ["Space Grotesk"], "headline-xl-mobile": ["Space Grotesk"], "headline-lg": ["Space Grotesk"] }, fontSize: { "label-sm": ["0.6875rem", { lineHeight: "0.875rem", letterSpacing: "0.04em", fontWeight: "600" }], "numeric-metric": ["1.5rem", { lineHeight: "1.875rem", letterSpacing: "-0.03em", fontWeight: "700" }], "numeric-data": ["0.9375rem", { lineHeight: "1.25rem", letterSpacing: "-0.02em", fontWeight: "500" }], "headline-sm": ["1rem", { lineHeight: "1.5rem", letterSpacing: "-0.01em", fontWeight: "600" }], "body-sm": ["0.75rem", { lineHeight: "1.125rem", letterSpacing: "0.01em", fontWeight: "400" }], "label-md": ["0.75rem", { lineHeight: "1rem", letterSpacing: "0.02em", fontWeight: "600" }], "body-md": ["0.875rem", { lineHeight: "1.375rem", letterSpacing: "0em", fontWeight: "400" }], "headline-xl": ["2.75rem", { lineHeight: "3.25rem", letterSpacing: "-0.04em", fontWeight: "700" }], "headline-lg-mobile": ["1.5rem", { lineHeight: "2rem", letterSpacing: "-0.02em", fontWeight: "600" }], "label-lg": ["0.875rem", { lineHeight: "1.25rem", letterSpacing: "-0.01em", fontWeight: "600" }], "body-lg": ["1.125rem", { lineHeight: "1.75rem", letterSpacing: "-0.01em", fontWeight: "400" }], "headline-md": ["1.25rem", { lineHeight: "1.75rem", letterSpacing: "-0.02em", fontWeight: "600" }], "headline-xl-mobile": ["2rem", { lineHeight: "2.5rem", letterSpacing: "-0.03em", fontWeight: "700" }], "headline-lg": ["2rem", { lineHeight: "2.5rem", letterSpacing: "-0.03em", fontWeight: "600" }] } } } };</script><style>
+    body {
+      min-height: max(884px, 100dvh);
+    }
+  </style>
+  </head><body class="bg-surface-card text-text-obsidian flex flex-col min-h-screen antialiased select-none"><header class="fixed top-0 inset-x-0 z-50 bg-surface-card/90 backdrop-blur-xl pt-safe shadow-[0_1px_8px_rgba(0,0,0,0.04)]"><div class="h-16 px-margin flex items-center justify-between"><div class="flex items-center gap-space-sm"><span class="font-headline-md text-headline-md tracking-tight font-bold text-text-obsidian">KYROS</span><div class="flex items-center gap-1.5 px-2 py-0.5 rounded-full bg-growth-emerald-bg"><span class="w-1.5 h-1.5 rounded-full bg-growth-emerald animate-pulse"></span><span class="font-label-sm text-label-sm text-growth-emerald uppercase tracking-wider">SYNCED</span></div></div><div class="flex items-center gap-space-sm"><button aria-label="Notifications" class="w-11 h-11 rounded-full flex items-center justify-center text-text-muted hover:bg-surface-subtle active:scale-95 transition-transform"><span class="material-symbols-outlined text-[22px]">notifications</span></button><div class="w-8 h-8 rounded-full bg-primary flex items-center justify-center ring-2 ring-primary/20"><span class="material-symbols-outlined text-on-primary text-[18px]">person</span></div></div></div></header><main class="flex-1 flex flex-col relative w-full pt-16 pb-20 bg-surface-card"><div class="flex flex-col w-full pb-8">
+<!-- Interactive Top Action / Month Strip -->
+<div class="px-margin pt-space-sm pb-space-md flex items-center justify-between">
+<div class="flex items-center gap-space-sm">
+<div class="flex flex-col">
+<span class="font-label-sm text-label-sm uppercase tracking-wider text-text-subtle">Financial Telemetry</span>
+<h1 class="font-headline-md text-headline-md text-text-obsidian tracking-tight font-bold">Budgets &amp; Horizon</h1>
+</div>
+</div>
+<div class="flex items-center gap-space-xs">
+<button aria-label="Selected month: October 2024" class="flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-surface-subtle shadow-sm active:scale-95 transition-transform">
+<span class="material-symbols-outlined text-[16px] text-action-blue">calendar_month</span>
+<span class="font-label-md text-label-md text-text-obsidian font-semibold tracking-tight">OCT '24</span>
+<span class="material-symbols-outlined text-[14px] text-text-subtle">expand_more</span>
+</button>
+<button aria-label="Filter Budgets" class="w-9 h-9 rounded-full bg-surface-subtle flex items-center justify-center text-text-muted hover:bg-surface-hover active:scale-90 transition-transform">
+<span class="material-symbols-outlined text-[18px]">tune</span>
+</button>
+</div>
+</div>
+<div class="px-margin flex flex-col gap-space-lg">
+<!-- Master Horizon Card -->
+<section class="bg-surface-card rounded-xl p-space-lg shadow-sm relative overflow-hidden">
+<div class="absolute -right-10 -top-10 w-44 h-44 bg-action-blue-bg rounded-full blur-2xl pointer-events-none"></div>
+<!-- Eyebrow & Surplus Pill -->
+<div class="flex items-center justify-between mb-space-sm">
+<div class="flex items-center gap-1.5">
+<span class="w-2 h-2 rounded-full bg-growth-emerald animate-pulse"></span>
+<span class="font-label-sm text-label-sm uppercase tracking-wider text-text-subtle">October Budget Horizon</span>
+</div>
+<div class="flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-growth-emerald-bg">
+<span class="material-symbols-outlined text-[14px] text-growth-emerald">trending_up</span>
+<span class="font-label-sm text-label-sm text-growth-emerald uppercase font-semibold tracking-wider">Surplus</span>
+</div>
+</div>
+<!-- Main Headline Balance Metric -->
+<div class="flex flex-col mt-1">
+<div class="flex items-baseline gap-1">
+<span class="font-headline-xl-mobile text-headline-xl-mobile font-bold tracking-tight text-text-obsidian">₹27,570</span>
+<span class="font-body-sm text-body-sm text-text-subtle font-medium">unallocated</span>
+</div>
+<p class="font-body-sm text-body-sm text-text-subtle mt-0.5">Liquid headspace left of ₹1,20,000 cap</p>
+</div>
+<!-- Two-Tone Visual Progress Bar -->
+<div class="mt-space-md flex flex-col gap-1.5">
+<div class="flex items-center justify-between text-text-subtle font-label-sm text-label-sm">
+<span>₹92,430 consumed (77%)</span>
+<span class="text-text-obsidian font-medium">7 Days Remaining</span>
+</div>
+<div class="w-full h-3 rounded-full bg-surface-subtle overflow-hidden flex p-0.5 gap-0.5">
+<div class="h-full rounded-full bg-action-blue transition-all duration-700 ease-out" style="width: 77%"></div>
+<div class="h-full rounded-full bg-growth-emerald/40 transition-all duration-700 ease-out flex-1"></div>
+</div>
+</div>
+<!-- Recommended Velocity Sub-Card -->
+<div class="mt-space-md p-space-md rounded-lg bg-growth-emerald-bg flex items-center justify-between">
+<div class="flex items-center gap-space-sm min-w-0">
+<div class="w-8 h-8 rounded-full bg-surface-card flex items-center justify-center text-growth-emerald shrink-0 shadow-sm">
+<span class="material-symbols-outlined text-[18px]">speed</span>
+</div>
+<div class="flex flex-col min-w-0">
+<span class="font-label-sm text-label-sm uppercase tracking-wider text-growth-emerald font-semibold">Recommended Velocity</span>
+<span class="font-numeric-data text-numeric-data font-bold text-text-obsidian truncate">₹3,938 <span class="font-body-sm text-body-sm font-normal text-text-subtle">/ day safe spend</span></span>
+</div>
+</div>
+<div class="px-2 py-0.5 rounded-full bg-surface-card text-growth-emerald shadow-sm shrink-0">
+<span class="font-label-sm text-label-sm font-bold tracking-wider">STABLE</span>
+</div>
+</div>
+</section>
+<!-- Visual Storytelling Feature: Planned vs Reality Micro Strip -->
+<div class="grid grid-cols-2 gap-space-sm">
+<div class="bg-surface-card rounded-xl p-space-md flex items-center gap-space-sm shadow-sm">
+<div class="w-10 h-10 rounded-full bg-action-blue-bg flex items-center justify-center text-action-blue shrink-0">
+<span class="material-symbols-outlined text-[20px]">account_balance</span>
+</div>
+<div class="flex flex-col min-w-0">
+<span class="font-label-sm text-label-sm text-text-subtle">Fixed Outflows</span>
+<span class="font-numeric-data text-numeric-data text-text-obsidian font-bold">₹38,800</span>
+<span class="font-body-sm text-body-sm text-growth-emerald flex items-center gap-0.5">
+<span class="material-symbols-outlined text-[12px]">check_circle</span> 100% matched
+          </span>
+</div>
+</div>
+<div class="bg-surface-card rounded-xl p-space-md flex items-center gap-space-sm shadow-sm">
+<div class="w-10 h-10 rounded-full bg-growth-emerald-bg flex items-center justify-center text-growth-emerald shrink-0">
+<span class="material-symbols-outlined text-[20px]">savings</span>
+</div>
+<div class="flex flex-col min-w-0">
+<span class="font-label-sm text-label-sm text-text-subtle">Savings Surge</span>
+<span class="font-numeric-data text-numeric-data text-text-obsidian font-bold">+₹14,200</span>
+<span class="font-body-sm text-body-sm text-action-blue flex items-center gap-0.5">
+<span class="material-symbols-outlined text-[12px]">north_east</span> +11.8% vs Sep
+          </span>
+</div>
+</div>
+</div>
+<!-- Category Allocations -->
+<section class="flex flex-col gap-space-sm">
+<div class="flex items-center justify-between">
+<div class="flex items-center gap-2">
+<h2 class="font-headline-sm text-headline-sm font-bold text-text-obsidian">Category Allocations</h2>
+<span class="px-2 py-0.5 rounded-full bg-surface-subtle font-label-sm text-label-sm text-text-subtle font-semibold">5 Active</span>
+</div>
+<button class="font-label-sm text-label-sm text-action-blue font-semibold hover:underline">View Ledger</button>
+</div>
+<div class="bg-surface-card rounded-xl p-space-md flex flex-col gap-space-md shadow-sm">
+<!-- 1. Food & Dining -->
+<div class="flex flex-col gap-1.5">
+<div class="flex items-center justify-between">
+<div class="flex items-center gap-2.5 min-w-0">
+<div class="w-8 h-8 rounded-lg bg-surface-subtle flex items-center justify-center text-text-obsidian shrink-0">
+<span class="material-symbols-outlined text-[18px]">restaurant</span>
+</div>
+<div class="flex flex-col min-w-0">
+<span class="font-label-lg text-label-lg font-semibold text-text-obsidian truncate">Food &amp; Dining</span>
+<span class="font-body-sm text-body-sm text-text-subtle truncate">₹29,540 spent of ₹35,000 cap</span>
+</div>
+</div>
+<div class="flex flex-col items-end shrink-0">
+<span class="font-numeric-data text-numeric-data font-bold text-text-obsidian">84%</span>
+<span class="font-label-sm text-label-sm text-growth-emerald font-semibold">₹5,460 safe</span>
+</div>
+</div>
+<div class="w-full h-2 rounded-full bg-surface-subtle overflow-hidden">
+<div class="h-full rounded-full bg-loss-crimson" style="width: 84%"></div>
+</div>
+</div>
+<div class="h-px bg-surface-subtle w-full"></div>
+<!-- 2. Housing & Rent -->
+<div class="flex flex-col gap-1.5">
+<div class="flex items-center justify-between">
+<div class="flex items-center gap-2.5 min-w-0">
+<div class="w-8 h-8 rounded-lg bg-surface-subtle flex items-center justify-center text-text-obsidian shrink-0">
+<span class="material-symbols-outlined text-[18px]">home</span>
+</div>
+<div class="flex flex-col min-w-0">
+<span class="font-label-lg text-label-lg font-semibold text-text-obsidian truncate">Housing &amp; Rent</span>
+<span class="font-body-sm text-body-sm text-text-subtle truncate">₹25,000 spent of ₹25,000</span>
+</div>
+</div>
+<div class="flex flex-col items-end shrink-0">
+<span class="font-numeric-data text-numeric-data font-bold text-text-obsidian">100%</span>
+<span class="px-2 py-0.5 rounded-full bg-growth-emerald-bg font-label-sm text-label-sm text-growth-emerald font-semibold">Completely Settled</span>
+</div>
+</div>
+<div class="w-full h-2 rounded-full bg-surface-subtle overflow-hidden">
+<div class="h-full rounded-full bg-growth-emerald" style="width: 100%"></div>
+</div>
+</div>
+<div class="h-px bg-surface-subtle w-full"></div>
+<!-- 3. Tech & Subscriptions -->
+<div class="flex flex-col gap-1.5">
+<div class="flex items-center justify-between">
+<div class="flex items-center gap-2.5 min-w-0">
+<div class="w-8 h-8 rounded-lg bg-surface-subtle flex items-center justify-center text-text-obsidian shrink-0">
+<span class="material-symbols-outlined text-[18px]">devices</span>
+</div>
+<div class="flex flex-col min-w-0">
+<span class="font-label-lg text-label-lg font-semibold text-text-obsidian truncate">Tech &amp; Subscriptions</span>
+<span class="font-body-sm text-body-sm text-text-subtle truncate">₹13,800 spent of ₹15,000</span>
+</div>
+</div>
+<div class="flex flex-col items-end shrink-0">
+<span class="font-numeric-data text-numeric-data font-bold text-text-obsidian">92%</span>
+<span class="font-label-sm text-label-sm text-action-blue font-semibold">₹1,200 remaining</span>
+</div>
+</div>
+<div class="w-full h-2 rounded-full bg-surface-subtle overflow-hidden">
+<div class="h-full rounded-full bg-action-blue" style="width: 92%"></div>
+</div>
+</div>
+<div class="h-px bg-surface-subtle w-full"></div>
+<!-- 4. Discretionary & Lifestyle -->
+<div class="flex flex-col gap-1.5">
+<div class="flex items-center justify-between">
+<div class="flex items-center gap-2.5 min-w-0">
+<div class="w-8 h-8 rounded-lg bg-surface-subtle flex items-center justify-center text-text-obsidian shrink-0">
+<span class="material-symbols-outlined text-[18px]">shopping_bag</span>
+</div>
+<div class="flex flex-col min-w-0">
+<span class="font-label-lg text-label-lg font-semibold text-text-obsidian truncate">Discretionary &amp; Lifestyle</span>
+<span class="font-body-sm text-body-sm text-text-subtle truncate">₹12,890 spent of ₹18,000</span>
+</div>
+</div>
+<div class="flex flex-col items-end shrink-0">
+<span class="font-numeric-data text-numeric-data font-bold text-text-obsidian">71%</span>
+<span class="font-label-sm text-label-sm text-primary font-semibold">Healthy Pace</span>
+</div>
+</div>
+<div class="w-full h-2 rounded-full bg-surface-subtle overflow-hidden">
+<div class="h-full rounded-full bg-primary" style="width: 71%"></div>
+</div>
+</div>
+<div class="h-px bg-surface-subtle w-full"></div>
+<!-- 5. Commute & Fuel -->
+<div class="flex flex-col gap-1.5">
+<div class="flex items-center justify-between">
+<div class="flex items-center gap-2.5 min-w-0">
+<div class="w-8 h-8 rounded-lg bg-surface-subtle flex items-center justify-center text-text-obsidian shrink-0">
+<span class="material-symbols-outlined text-[18px]">local_gas_station</span>
+</div>
+<div class="flex flex-col min-w-0">
+<span class="font-label-lg text-label-lg font-semibold text-text-obsidian truncate">Commute &amp; Fuel</span>
+<span class="font-body-sm text-body-sm text-text-subtle truncate">₹4,800 spent of ₹8,000</span>
+</div>
+</div>
+<div class="flex flex-col items-end shrink-0">
+<span class="font-numeric-data text-numeric-data font-bold text-text-obsidian">60%</span>
+<span class="font-label-sm text-label-sm text-secondary font-semibold">₹3,200 headroom</span>
+</div>
+</div>
+<div class="w-full h-2 rounded-full bg-surface-subtle overflow-hidden">
+<div class="h-full rounded-full bg-secondary" style="width: 60%"></div>
+</div>
+</div>
+</div>
+</section>
+<!-- Target Vaults (2-column grid) -->
+<section class="flex flex-col gap-space-sm">
+<div class="flex items-center justify-between">
+<div class="flex items-center gap-2">
+<h2 class="font-headline-sm text-headline-sm font-bold text-text-obsidian">Target Vaults</h2>
+<span class="px-2 py-0.5 rounded-full bg-surface-subtle font-label-sm text-label-sm text-text-subtle font-semibold">3 Allocated</span>
+</div>
+<button class="flex items-center gap-1 font-label-sm text-label-sm text-action-blue font-semibold hover:underline">
+<span class="material-symbols-outlined text-[16px]">add_circle</span>
+<span>New Vault</span>
+</button>
+</div>
+<div class="grid grid-cols-2 gap-space-sm">
+<!-- Vault 1: Runway -->
+<div class="bg-surface-card rounded-xl p-space-md flex flex-col justify-between shadow-sm relative overflow-hidden group">
+<div class="flex items-start justify-between">
+<div class="w-9 h-9 rounded-full bg-action-blue-bg flex items-center justify-center text-action-blue">
+<span class="material-symbols-outlined text-[20px]">shield</span>
+</div>
+<span class="px-2 py-0.5 rounded-full bg-surface-subtle font-label-sm text-label-sm text-text-obsidian font-bold">80%</span>
+</div>
+<div class="mt-space-md">
+<h3 class="font-label-lg text-label-lg font-bold text-text-obsidian truncate">Emergency Runway</h3>
+<p class="font-numeric-data text-numeric-data font-bold text-text-obsidian mt-0.5">₹4,80,000</p>
+<p class="font-body-sm text-body-sm text-text-subtle">Target: ₹6,00,000</p>
+<div class="w-full h-1.5 rounded-full bg-surface-subtle overflow-hidden mt-2">
+<div class="h-full rounded-full bg-action-blue" style="width: 80%"></div>
+</div>
+<p class="font-label-sm text-label-sm text-growth-emerald font-semibold mt-1.5 flex items-center gap-1">
+<span class="material-symbols-outlined text-[14px]">verified</span> 6 mo safety margin
+            </p>
+</div>
+</div>
+<!-- Vault 2: Japan 25 -->
+<div class="bg-surface-card rounded-xl p-space-md flex flex-col justify-between shadow-sm relative overflow-hidden group">
+<div class="flex items-start justify-between">
+<div class="w-9 h-9 rounded-full bg-growth-emerald-bg flex items-center justify-center text-growth-emerald">
+<span class="material-symbols-outlined text-[20px]">flight_takeoff</span>
+</div>
+<span class="px-2 py-0.5 rounded-full bg-surface-subtle font-label-sm text-label-sm text-text-obsidian font-bold">66%</span>
+</div>
+<div class="mt-space-md">
+<h3 class="font-label-lg text-label-lg font-bold text-text-obsidian truncate">Japan '25</h3>
+<p class="font-numeric-data text-numeric-data font-bold text-text-obsidian mt-0.5">₹1,65,000</p>
+<p class="font-body-sm text-body-sm text-text-subtle">Target: ₹2,50,000</p>
+<div class="w-full h-1.5 rounded-full bg-surface-subtle overflow-hidden mt-2">
+<div class="h-full rounded-full bg-growth-emerald" style="width: 66%"></div>
+</div>
+<p class="font-label-sm text-label-sm text-text-subtle font-medium mt-1.5">
+              ₹85,000 left • April 2025
+            </p>
+</div>
+</div>
+<!-- Vault 3: Studio Rig -->
+<div class="col-span-2 bg-surface-card rounded-xl p-space-md flex items-center justify-between shadow-sm">
+<div class="flex items-center gap-space-sm min-w-0">
+<div class="w-10 h-10 rounded-full bg-surface-subtle flex items-center justify-center text-primary shrink-0">
+<span class="material-symbols-outlined text-[20px]">headphones</span>
+</div>
+<div class="flex flex-col min-w-0">
+<div class="flex items-center gap-2">
+<h3 class="font-label-lg text-label-lg font-bold text-text-obsidian truncate">Studio Rig Upgrade</h3>
+<span class="px-2 py-0.5 rounded-full bg-growth-emerald-bg font-label-sm text-label-sm text-growth-emerald font-bold">94%</span>
+</div>
+<p class="font-body-sm text-body-sm text-text-subtle">₹75,000 reached of ₹80,000 goal</p>
+</div>
+</div>
+<div class="flex flex-col items-end shrink-0 pl-2">
+<span class="font-numeric-data text-numeric-data font-bold text-text-obsidian">₹5,000 to go</span>
+<button class="mt-1 font-label-sm text-label-sm text-action-blue font-semibold hover:underline flex items-center gap-0.5">
+<span>Fund</span>
+<span class="material-symbols-outlined text-[14px]">arrow_forward</span>
+</button>
+</div>
+</div>
+</div>
+</section>
+<!-- Visual Anchor: Vision & Goal Snapshot with Image Placeholders -->
+<section class="bg-surface-card rounded-xl p-space-md shadow-sm flex flex-col gap-space-sm">
+<div class="flex items-center justify-between">
+<span class="font-label-sm text-label-sm uppercase tracking-wider text-text-subtle">Horizon Vision Board</span>
+<span class="font-label-sm text-label-sm text-action-blue font-semibold">Q4 Moodboard</span>
+</div>
+<div class="grid grid-cols-2 gap-space-sm">
+<div class="relative h-28 rounded-lg overflow-hidden group">
+<img class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300" data-alt="Warm sunlight shining onto an ultra-minimal Japanese garden with maple trees, smooth pebbles, and zen architecture in Kyoto. High-end architectural photography, quiet calm mood, light neutral tones." src="https://lh3.googleusercontent.com/aida-public/AB6AXuBtMidGOJ67HXsIwiiBoLCS_pLMwvq7vRMU6CaofjEyfSs06oexRFcPianib3wIxn1Rvw6plZcalViKs7HkDs867_StA7fmyQDXDnHIzkjMzu3CG9-e93BJrn2DgBPEWZDF2UfCbgUPaCamPPvzln6ZU-o_LG8mUIQt69ZhsTSixLe2XJiGkg2act5xgB95wtGxnoUbvah4oQFq6KT-vrIDC9acL2nM_TBfzmUvyX7W"/>
+<div class="absolute inset-0 bg-gradient-to-t from-text-obsidian/70 to-transparent flex items-end p-2">
+<span class="font-label-sm text-label-sm text-on-primary font-semibold">Tokyo &amp; Kyoto Trip</span>
+</div>
+</div>
+<div class="relative h-28 rounded-lg overflow-hidden group">
+<img class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300" data-alt="Modern high-fidelity audio workstation desk setup with minimalist studio monitors, analog synthesizer, brushed metal headphones, and warm indirect ambient LED lighting. Premium creative aesthetic." src="https://lh3.googleusercontent.com/aida-public/AB6AXuAaaDF3FkQEG5oJVBhHwLQnltF1ujnD9InimkZrd2eKqNjev1sx3DaPlEBz4lShM4SAfKLgJNTV4OBfFNEOgRT8nWc5X5kUZthl_ZclQX5_iJ9OQiFO21W3m1WzIt_WEUUl34eKqEm7wLstEC1phEhxGNh7517Z6CzXhg3u34qLz6ebawK6SWOloPhvL3wXAmolxmt0AbEBGOxlvkurw0PLoIiKamcR_k4R-ml-QDWE"/>
+<div class="absolute inset-0 bg-gradient-to-t from-text-obsidian/70 to-transparent flex items-end p-2">
+<span class="font-label-sm text-label-sm text-on-primary font-semibold">Acoustic Studio Desk</span>
+</div>
+</div>
+</div>
+</section>
+<!-- Scheduled Commitments (Next 7 Days, ₹4,278 Total) -->
+<section class="flex flex-col gap-space-sm">
+<div class="flex items-center justify-between">
+<div class="flex items-center gap-2">
+<h2 class="font-headline-sm text-headline-sm font-bold text-text-obsidian">Scheduled Commitments</h2>
+<span class="px-2 py-0.5 rounded-full bg-loss-crimson-bg font-label-sm text-label-sm text-loss-crimson font-semibold">Next 7 Days</span>
+</div>
+<span class="font-numeric-data text-numeric-data font-bold text-text-obsidian">₹4,278 Total</span>
+</div>
+<div class="bg-surface-card rounded-xl divide-y-0 shadow-sm overflow-hidden">
+<!-- Item 1: AWS -->
+<div class="p-space-md flex items-center justify-between hover:bg-surface-subtle transition-colors">
+<div class="flex items-center gap-space-sm min-w-0">
+<div class="w-9 h-9 rounded-full bg-surface-subtle flex items-center justify-center text-text-obsidian shrink-0 font-bold font-numeric-data text-[13px]">
+<span class="material-symbols-outlined text-[18px]">cloud</span>
+</div>
+<div class="flex flex-col min-w-0">
+<span class="font-label-lg text-label-lg font-semibold text-text-obsidian truncate">AWS Infrastructure</span>
+<span class="font-body-sm text-body-sm text-text-subtle">Auto-debit from Primary HDFC</span>
+</div>
+</div>
+<div class="flex flex-col items-end shrink-0 pl-2">
+<span class="font-numeric-data text-numeric-data font-bold text-loss-crimson">-₹2,450</span>
+<span class="font-label-sm text-label-sm text-text-subtle font-medium">In 2 days</span>
+</div>
+</div>
+<div class="h-px bg-surface-subtle w-full"></div>
+<!-- Item 2: Netflix -->
+<div class="p-space-md flex items-center justify-between hover:bg-surface-subtle transition-colors">
+<div class="flex items-center gap-space-sm min-w-0">
+<div class="w-9 h-9 rounded-full bg-surface-subtle flex items-center justify-center text-text-obsidian shrink-0 font-bold font-numeric-data text-[13px]">
+<span class="material-symbols-outlined text-[18px]">movie</span>
+</div>
+<div class="flex flex-col min-w-0">
+<span class="font-label-lg text-label-lg font-semibold text-text-obsidian truncate">Netflix 4K Tier</span>
+<span class="font-body-sm text-body-sm text-text-subtle">Card ending in ••8204</span>
+</div>
+</div>
+<div class="flex flex-col items-end shrink-0 pl-2">
+<span class="font-numeric-data text-numeric-data font-bold text-loss-crimson">-₹649</span>
+<span class="font-label-sm text-label-sm text-text-subtle font-medium">In 4 days</span>
+</div>
+</div>
+<div class="h-px bg-surface-subtle w-full"></div>
+<!-- Item 3: Airtel Fiber -->
+<div class="p-space-md flex items-center justify-between hover:bg-surface-subtle transition-colors">
+<div class="flex items-center gap-space-sm min-w-0">
+<div class="w-9 h-9 rounded-full bg-surface-subtle flex items-center justify-center text-text-obsidian shrink-0 font-bold font-numeric-data text-[13px]">
+<span class="material-symbols-outlined text-[18px]">router</span>
+</div>
+<div class="flex flex-col min-w-0">
+<span class="font-label-lg text-label-lg font-semibold text-text-obsidian truncate">Airtel Fiber 1Gbps</span>
+<span class="font-body-sm text-body-sm text-text-subtle">Home Studio Line</span>
+</div>
+</div>
+<div class="flex flex-col items-end shrink-0 pl-2">
+<span class="font-numeric-data text-numeric-data font-bold text-loss-crimson">-₹1,179</span>
+<span class="font-label-sm text-label-sm text-text-subtle font-medium">In 5 days</span>
+</div>
+</div>
+</div>
+</section>
+<!-- Primary Strategic Action Button -->
+<div class="pt-2">
+<button class="w-full h-13 py-3.5 px-4 rounded-xl bg-action-blue text-on-primary font-label-lg text-label-lg font-bold flex items-center justify-center gap-2 shadow-sm hover:bg-primary active:scale-[0.98] transition-all">
+<span class="material-symbols-outlined text-[20px]">tune</span>
+<span>Adjust Budget &amp; Rebalance Allocations</span>
+</button>
+<p class="font-body-sm text-body-sm text-center text-text-subtle mt-2">Kyros Algorithmic Rebalancer active • Next auto-tune in 4 days</p>
+</div>
+</div>
+</div></main><nav class="fixed bottom-0 inset-x-0 z-50 pb-safe bg-surface-card/95 backdrop-blur-xl shadow-[0_-1px_12px_rgba(0,0,0,0.04)]" data-active-classes="text-action-blue font-semibold scale-100"><div class="flex justify-around items-center h-16 px-space-sm"><a class="flex-1 flex flex-col items-center justify-center h-12 min-w-[44px] text-text-subtle hover:text-text-obsidian transition-all group" data-path="home" href="#"><span class="material-symbols-outlined text-[24px] group-hover:scale-105 transition-transform">dashboard</span><span class="font-label-sm text-label-sm tracking-tight mt-0.5">Home</span></a><a class="flex-1 flex flex-col items-center justify-center h-12 min-w-[44px] text-text-subtle hover:text-text-obsidian transition-all group" data-path="activity" href="#"><span class="material-symbols-outlined text-[24px] group-hover:scale-105 transition-transform">receipt_long</span><span class="font-label-sm text-label-sm tracking-tight mt-0.5">Activity</span></a><a aria-current="page" class="flex-1 flex flex-col items-center justify-center h-12 min-w-[44px] transition-all group text-action-blue font-semibold scale-100" data-path="budgets" href="#"><span class="material-symbols-outlined text-[24px] group-hover:scale-105 transition-transform">pie_chart</span><span class="font-label-sm text-label-sm tracking-tight mt-0.5">Budgets</span></a><a class="flex-1 flex flex-col items-center justify-center h-12 min-w-[44px] text-text-subtle hover:text-text-obsidian transition-all group" data-path="accounts" href="#"><span class="material-symbols-outlined text-[24px] group-hover:scale-105 transition-transform">account_balance_wallet</span><span class="font-label-sm text-label-sm tracking-tight mt-0.5">Accounts</span></a></div></nav></body></html>

@@ -1,0 +1,215 @@
+<!DOCTYPE html>
+
+<html class="light" lang="en"><head><meta charset="utf-8"/><meta content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" name="viewport"/><meta content="mobile_stack" name="shell-type"/><link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200" rel="stylesheet"/><link href="https://fonts.googleapis.com" rel="preconnect"/><link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Space+Grotesk:wght@500;600;700&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/><style>@layer base{html,body{width:100%;margin:0;padding:0;background-color:#ffffff;}body{overscroll-behavior-y:none;-webkit-tap-highlight-color:transparent;font-family:'Inter',sans-serif;color:#0F172A;}.pb-safe{padding-bottom:env(safe-area-inset-bottom,0px);}.pt-safe{padding-top:env(safe-area-inset-top,0px);}}::-webkit-scrollbar{display:none;}</style><script src="https://cdn.tailwindcss.com"></script><script id="tailwind-config">tailwind.config = { darkMode: "class", theme: { extend: { colors: { "on-secondary-container": "#00714d", "loss-crimson-bg": "rgba(239, 68, 68, 0.08)", "error-container": "#ffdad6", "outline-variant": "#c3c6d7", "inverse-on-surface": "#eef0ff", "text-obsidian": "#0F172A", "primary-fixed-dim": "#b4c5ff", "on-surface-variant": "#434655", "inverse-surface": "#283044", "canvas-base": "#F8F9FA", "tertiary-container": "#5e6e85", "inverse-primary": "#b4c5ff", "on-error-container": "#93000a", "surface-container-highest": "#dae2fd", "secondary-container": "#6cf8bb", "on-primary-fixed-variant": "#003ea8", "outline": "#737686", "primary-container": "#2563eb", "secondary-fixed": "#6ffbbe", "secondary-fixed-dim": "#4edea3", "on-primary": "#ffffff", "surface-hover": "#E2E8F0", "on-tertiary-container": "#e9f0ff", "secondary": "#006c49", "surface": "#faf8ff", "on-tertiary-fixed-variant": "#38485d", "on-primary-container": "#eeefff", "surface-tint": "#0053db", "on-secondary-fixed": "#002113", "surface-bright": "#faf8ff", "text-subtle": "#64748B", "surface-dim": "#d2d9f4", "on-tertiary": "#ffffff", "tertiary": "#46566c", "text-muted": "#334155", "surface-container-high": "#e2e7ff", "surface-variant": "#dae2fd", "on-error": "#ffffff", "on-secondary": "#ffffff", "background": "#faf8ff", "loss-crimson": "#EF4444", "on-surface": "#131b2e", "surface-container": "#eaedff", "on-tertiary-fixed": "#0b1c30", "error": "#ba1a1a", "surface-subtle": "#F1F5F9", "border-hairline": "rgba(0, 0, 0, 0.08)", "on-primary-fixed": "#00174b", "growth-emerald-bg": "rgba(16, 185, 129, 0.08)", "primary": "#004ac6", "surface-container-lowest": "#ffffff", "on-background": "#131b2e", "growth-emerald": "#10B981", "border-strong": "rgba(0, 0, 0, 0.16)", "primary-fixed": "dbe1ff", "action-blue": "#2563EB", "tertiary-fixed-dim": "#b7c8e1", "on-secondary-fixed-variant": "#005236", "tertiary-fixed": "#d3e4fe", "surface-container-low": "#f2f3ff", "surface-card": "#FFFFFF", "action-blue-bg": "rgba(37, 99, 235, 0.08)" }, borderRadius: { "DEFAULT": "0.25rem", "lg": "0.5rem", "xl": "0.75rem", "full": "9999px" }, spacing: { "space-lg": "1.25rem", "space-xl": "2rem", "space-xs": "0.25rem", "gutter-desktop": "1.5rem", "margin": "1rem", "space-sm": "0.5rem", "space-md": "0.75rem", "gutter": "1rem", "margin-desktop": "2rem" }, fontFamily: { "label-sm": ["Inter"], "numeric-metric": ["Space Grotesk"], "numeric-data": ["Space Grotesk"], "headline-sm": ["Space Grotesk"], "body-sm": ["Inter"], "label-md": ["Inter"], "body-md": ["Inter"], "headline-xl": ["Space Grotesk"], "headline-lg-mobile": ["Space Grotesk"], "label-lg": ["Inter"], "body-lg": ["Inter"], "headline-md": ["Space Grotesk"], "headline-xl-mobile": ["Space Grotesk"], "headline-lg": ["Space Grotesk"] }, fontSize: { "label-sm": ["0.6875rem", { lineHeight: "0.875rem", letterSpacing: "0.04em", fontWeight: "600" }], "numeric-metric": ["1.5rem", { lineHeight: "1.875rem", letterSpacing: "-0.03em", fontWeight: "700" }], "numeric-data": ["0.9375rem", { lineHeight: "1.25rem", letterSpacing: "-0.02em", fontWeight: "500" }], "headline-sm": ["1rem", { lineHeight: "1.5rem", letterSpacing: "-0.01em", fontWeight: "600" }], "body-sm": ["0.75rem", { lineHeight: "1.125rem", letterSpacing: "0.01em", fontWeight: "400" }], "label-md": ["0.75rem", { lineHeight: "1rem", letterSpacing: "0.02em", fontWeight: "600" }], "body-md": ["0.875rem", { lineHeight: "1.375rem", letterSpacing: "0em", fontWeight: "400" }], "headline-xl": ["2.75rem", { lineHeight: "3.25rem", letterSpacing: "-0.04em", fontWeight: "700" }], "headline-lg-mobile": ["1.5rem", { lineHeight: "2rem", letterSpacing: "-0.02em", fontWeight: "600" }], "label-lg": ["0.875rem", { lineHeight: "1.25rem", letterSpacing: "-0.01em", fontWeight: "600" }], "body-lg": ["1.125rem", { lineHeight: "1.75rem", letterSpacing: "-0.01em", fontWeight: "400" }], "headline-md": ["1.25rem", { lineHeight: "1.75rem", letterSpacing: "-0.02em", fontWeight: "600" }], "headline-xl-mobile": ["2rem", { lineHeight: "2.5rem", letterSpacing: "-0.03em", fontWeight: "700" }], "headline-lg": ["2rem", { lineHeight: "2.5rem", letterSpacing: "-0.03em", fontWeight: "600" }] } } } };</script><style>
+    body {
+      min-height: max(884px, 100dvh);
+    }
+  </style>
+  </head><body class="bg-surface-card text-text-obsidian flex flex-col min-h-screen antialiased select-none"><header class="fixed top-0 inset-x-0 z-50 bg-surface-card/90 backdrop-blur-xl pt-safe shadow-[0_1px_8px_rgba(0,0,0,0.04)]"><div class="h-16 px-space-sm flex items-center justify-between"><div class="flex items-center gap-space-xs"><button aria-label="Go back" class="w-11 h-11 rounded-full flex items-center justify-center text-text-obsidian hover:bg-surface-subtle active:scale-95 transition-transform" onclick="history.back()"><span class="material-symbols-outlined text-[22px]">arrow_back</span></button><h1 class="font-headline-sm text-headline-sm font-semibold tracking-tight text-text-obsidian truncate max-w-[200px]">Transaction Detail</h1></div><div class="w-8 h-8 rounded-full bg-primary flex items-center justify-center ring-2 ring-primary/20 mr-space-sm"><span class="material-symbols-outlined text-on-primary text-[18px]">person</span></div></div></header><main class="flex-1 flex flex-col relative w-full pt-16 pb-safe bg-surface-card"><div class="flex flex-col w-full pb-8 bg-canvas-base space-y-4 px-4 pt-2">
+<!-- Merchant Header Card -->
+<div class="w-full bg-surface-card rounded-xl p-5 shadow-sm flex flex-col items-center text-center relative overflow-hidden">
+<!-- Ambient micro decorative glow -->
+<div class="absolute -top-12 -right-12 w-28 h-28 bg-amber-500/10 rounded-full blur-2xl pointer-events-none"></div>
+<!-- Sunset-orange Merchant Icon -->
+<div class="relative mb-3">
+<div class="w-16 h-16 rounded-2xl bg-gradient-to-tr from-amber-500 to-orange-400 flex items-center justify-center text-white shadow-md shadow-orange-500/20">
+<span class="material-symbols-outlined text-[32px]">restaurant</span>
+</div>
+<div class="absolute -bottom-1 -right-1 w-6 h-6 rounded-full bg-growth-emerald flex items-center justify-center text-white shadow-sm ring-2 ring-surface-card">
+<span class="material-symbols-outlined text-[14px]">verified</span>
+</div>
+</div>
+<!-- Title & Subtitle -->
+<h2 class="font-headline-md text-headline-md text-text-obsidian tracking-tight">Swiggy Delivery</h2>
+<p class="font-body-md text-body-md text-text-subtle mt-0.5">Blue Tokai Coffee Roasters</p>
+<!-- Prominent Amount -->
+<div class="mt-3 font-headline-xl-mobile text-headline-xl-mobile text-text-obsidian tracking-tight flex items-baseline justify-center">
+<span>-₹640.00</span>
+</div>
+<!-- Telemetry Badges & Chips -->
+<div class="flex flex-wrap items-center justify-center gap-2 mt-3.5">
+<div class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-growth-emerald-bg text-secondary">
+<span class="w-1.5 h-1.5 rounded-full bg-growth-emerald animate-pulse"></span>
+<span class="font-label-sm text-label-sm font-semibold tracking-normal">Settled • UPI Auto-Debit</span>
+</div>
+<div class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-surface-subtle text-text-muted">
+<span class="material-symbols-outlined text-[13px] text-text-subtle">sms</span>
+<span class="font-label-sm text-label-sm">Auto-categorized via SMS</span>
+</div>
+</div>
+<!-- Timestamp -->
+<p class="font-body-sm text-body-sm text-text-subtle mt-3 flex items-center gap-1.5">
+<span class="material-symbols-outlined text-[15px]">schedule</span>
+      Thursday, 24 Oct 2024 at 14:15
+    </p>
+</div>
+<!-- Payment Telemetry Card -->
+<div class="w-full bg-surface-card rounded-xl p-5 shadow-sm space-y-4">
+<div class="flex items-center justify-between">
+<span class="font-label-sm text-label-sm uppercase tracking-wider text-text-subtle font-semibold">Payment Details</span>
+<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-growth-emerald-bg text-secondary font-label-sm text-label-sm font-semibold">
+<span class="material-symbols-outlined text-[14px]" style="font-variation-settings: 'FILL' 1;">check_circle</span>
+        Reconciled
+      </span>
+</div>
+<!-- Payment Instrument Row -->
+<button class="w-full flex items-center justify-between p-3 rounded-xl bg-surface-subtle hover:bg-surface-hover active:scale-[0.99] transition-all text-left">
+<div class="flex items-center gap-3">
+<div class="w-10 h-7 rounded-md bg-inverse-surface flex items-center justify-center text-on-primary shadow-xs">
+<span class="material-symbols-outlined text-[18px]">credit_card</span>
+</div>
+<div>
+<p class="font-label-lg text-label-lg text-text-obsidian">HDFC Infinia Metal</p>
+<p class="font-numeric-data text-numeric-data text-text-subtle">•••• 4018</p>
+</div>
+</div>
+<span class="material-symbols-outlined text-text-subtle">chevron_right</span>
+</button>
+<!-- Category Tags Flow -->
+<div class="space-y-2">
+<label class="font-label-sm text-label-sm text-text-subtle font-medium">Assigned Categories &amp; Tags</label>
+<div class="flex flex-wrap gap-1.5">
+<span class="inline-flex items-center gap-1 px-3 py-1 rounded-full bg-action-blue text-on-primary font-label-md text-label-md shadow-xs">
+<span class="material-symbols-outlined text-[14px]">local_cafe</span>
+          Food &amp; Dining
+        </span>
+<button class="inline-flex items-center gap-1 px-3 py-1 rounded-full bg-surface-subtle text-text-muted hover:bg-surface-hover active:scale-95 transition-all font-label-md text-label-md">
+<span class="material-symbols-outlined text-[14px]">shopping_basket</span>
+          Groceries
+        </button>
+<button class="inline-flex items-center gap-1 px-3 py-1 rounded-full bg-surface-subtle text-text-muted hover:bg-surface-hover active:scale-95 transition-all font-label-md text-label-md">
+<span class="material-symbols-outlined text-[14px]">groups</span>
+          Team Outing
+        </button>
+<button class="w-7 h-7 rounded-full bg-surface-subtle hover:bg-surface-hover flex items-center justify-center text-text-subtle active:scale-90 transition-transform">
+<span class="material-symbols-outlined text-[16px]">add</span>
+</button>
+</div>
+</div>
+<!-- UPI Ref Identifier -->
+<div class="flex items-center justify-between p-3 rounded-lg bg-canvas-base">
+<div class="space-y-0.5">
+<p class="font-label-sm text-label-sm text-text-subtle">UPI Ref / RRN</p>
+<p class="font-numeric-data text-numeric-data text-text-obsidian tracking-wide" id="upi-ref-text">UPI/429810/SWIGGY</p>
+</div>
+<button aria-label="Copy UPI Reference" class="h-8 px-2.5 rounded-md bg-surface-card shadow-xs text-text-muted hover:text-text-obsidian flex items-center gap-1.5 active:scale-95 transition-transform" id="copy-btn" onclick="navigator.clipboard.writeText('UPI/429810/SWIGGY'); this.classList.add('text-growth-emerald'); setTimeout(() =&gt; this.classList.remove('text-growth-emerald'), 1500);">
+<span class="material-symbols-outlined text-[15px]">content_copy</span>
+<span class="font-label-sm text-label-sm font-medium">Copy</span>
+</button>
+</div>
+<!-- Category Budget Headroom Bar -->
+<div class="p-3.5 rounded-xl bg-surface-container-low space-y-2">
+<div class="flex items-center justify-between">
+<div class="flex items-center gap-1.5">
+<span class="material-symbols-outlined text-action-blue text-[18px]">pie_chart</span>
+<span class="font-label-md text-label-md font-semibold text-text-obsidian">Food &amp; Dining Cap</span>
+</div>
+<span class="font-label-sm text-label-sm font-semibold text-action-blue px-2 py-0.5 rounded-full bg-action-blue-bg">84% consumed</span>
+</div>
+<div class="w-full bg-surface-card h-2 rounded-full overflow-hidden p-0.5 shadow-inner">
+<div class="h-full bg-action-blue rounded-full w-[84%] transition-all duration-500"></div>
+</div>
+<div class="flex items-center justify-between font-label-sm text-label-sm text-text-subtle pt-0.5">
+<span>Spent: <strong class="font-numeric-data text-text-obsidian font-semibold">₹28,540</strong></span>
+<span><strong class="font-numeric-data text-growth-emerald font-semibold">₹5,460</strong> headroom left</span>
+</div>
+</div>
+</div>
+<!-- Itemized Digital Receipt Card -->
+<div class="w-full bg-surface-card rounded-xl p-5 shadow-sm space-y-4">
+<div class="flex items-center justify-between pb-3 border-b-0">
+<div class="flex items-center gap-2">
+<span class="material-symbols-outlined text-action-blue text-[20px]">receipt_long</span>
+<h3 class="font-headline-sm text-headline-sm font-semibold text-text-obsidian">Digital Receipt</h3>
+</div>
+<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-growth-emerald-bg text-secondary font-label-sm text-label-sm font-semibold">
+<span class="material-symbols-outlined text-[13px]" style="font-variation-settings: 'FILL' 1;">check</span>
+        Attached
+      </span>
+</div>
+<!-- Order Metadata Pill -->
+<div class="flex items-center justify-between px-3 py-2 rounded-lg bg-surface-subtle">
+<span class="font-body-sm text-body-sm font-medium text-text-muted">#SWG-89102 • Blue Tokai Roasters</span>
+<button aria-label="Order QR code" class="text-text-subtle hover:text-text-obsidian transition-colors">
+<span class="material-symbols-outlined text-[18px]">qr_code_2</span>
+</button>
+</div>
+<!-- Line Items Table -->
+<div class="space-y-3 pt-1">
+<div class="flex items-start justify-between">
+<div class="space-y-0.5 max-w-[70%]">
+<p class="font-body-md text-body-md text-text-obsidian font-medium">2× Iced Americano</p>
+<p class="font-body-sm text-body-sm text-text-subtle">Vienna Roast • Double Shot Blend</p>
+</div>
+<p class="font-numeric-data text-numeric-data font-semibold text-text-obsidian">₹440.00</p>
+</div>
+<div class="flex items-start justify-between">
+<div class="space-y-0.5 max-w-[70%]">
+<p class="font-body-md text-body-md text-text-obsidian font-medium">1× Butter Croissant</p>
+<p class="font-body-sm text-body-sm text-text-subtle">Warm Toasted • Artisanal Flaky</p>
+</div>
+<p class="font-numeric-data text-numeric-data font-semibold text-text-obsidian">₹160.00</p>
+</div>
+<div class="flex items-center justify-between text-text-subtle pt-1">
+<span class="font-body-sm text-body-sm">Taxes &amp; Packaging</span>
+<span class="font-numeric-data text-numeric-data">₹40.00</span>
+</div>
+</div>
+<!-- Receipt Total Summary -->
+<div class="pt-3 p-3 rounded-lg bg-canvas-base flex items-center justify-between">
+<span class="font-label-lg text-label-lg font-semibold text-text-obsidian">Total Billed</span>
+<span class="font-numeric-metric text-numeric-metric font-bold text-text-obsidian">₹640.00</span>
+</div>
+<!-- Original Tax Invoice CTA -->
+<button class="w-full py-2.5 px-3 rounded-lg bg-surface-subtle hover:bg-surface-hover text-text-muted font-label-md text-label-md flex items-center justify-center gap-1.5 active:scale-98 transition-all">
+<span class="material-symbols-outlined text-[16px]">download</span>
+      View Original Tax Invoice (PDF)
+    </button>
+</div>
+<!-- Transaction Memo Card -->
+<div class="w-full bg-surface-card rounded-xl p-5 shadow-sm space-y-2">
+<div class="flex items-center justify-between">
+<label class="font-label-sm text-label-sm uppercase tracking-wider text-text-subtle font-semibold flex items-center gap-1.5" for="memo-input">
+<span class="material-symbols-outlined text-[16px]">sticky_note_2</span>
+        Transaction Memo
+      </label>
+<span class="font-body-sm text-body-sm text-text-subtle">Saved</span>
+</div>
+<div class="relative">
+<textarea class="w-full p-3 rounded-lg bg-canvas-base text-text-obsidian font-body-md text-body-md resize-none focus:outline-none focus:ring-2 focus:ring-action-blue/20 transition-all placeholder:text-text-subtle" id="memo-input" rows="2">Team lunch coffee run &amp; quarterly celebration</textarea>
+</div>
+</div>
+<!-- Budget Logic Exclude Toggle -->
+<div class="w-full bg-surface-card rounded-xl p-4 shadow-sm flex items-center justify-between">
+<div class="space-y-0.5 pr-4">
+<p class="font-label-lg text-label-lg text-text-obsidian font-medium">Exclude from Monthly Budget</p>
+<p class="font-body-sm text-body-sm text-text-subtle leading-tight">Flag as reimbursable or corporate spend ledger</p>
+</div>
+<!-- Interactive Toggle -->
+<button aria-checked="false" class="relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full bg-slate-200 transition-colors duration-200 ease-in-out focus:outline-none" onclick="const isChecked = this.getAttribute('aria-checked') === 'true'; this.setAttribute('aria-checked', !isChecked); this.classList.toggle('bg-action-blue'); this.classList.toggle('bg-slate-200'); this.querySelector('div').classList.toggle('translate-x-5');" role="switch">
+<span class="sr-only">Exclude from budget</span>
+<div class="pointer-events-none inline-block h-5 w-5 transform rounded-full bg-white shadow ring-0 transition duration-200 ease-in-out translate-x-0.5 mt-0.5"></div>
+</button>
+</div>
+<!-- Action Stack -->
+<div class="space-y-3 pt-2">
+<!-- Split Expense Button -->
+<button class="w-full py-3.5 px-4 rounded-xl bg-surface-card shadow-sm hover:bg-surface-hover text-text-obsidian font-label-lg text-label-lg flex items-center justify-center gap-2 active:scale-98 transition-all">
+<span class="material-symbols-outlined text-action-blue text-[20px]">call_split</span>
+      Split Expense with Friends
+    </button>
+<!-- Primary Save Changes Button -->
+<button class="w-full py-3.5 px-4 rounded-xl bg-action-blue hover:bg-primary-container active:scale-98 transition-all text-on-primary font-label-lg text-label-lg flex items-center justify-center gap-2 shadow-sm shadow-blue-500/20" onclick="this.innerHTML='&lt;span class=\'material-symbols-outlined text-[20px]\'&gt;done_all&lt;/span&gt; Changes Saved'; setTimeout(() =&gt; this.innerHTML='&lt;span class=\'material-symbols-outlined text-[20px]\'&gt;check&lt;/span&gt; Save Changes', 2000);">
+<span class="material-symbols-outlined text-[20px]">check</span>
+      Save Changes
+    </button>
+<!-- Dispute / Flag Link -->
+<div class="text-center pt-2">
+<button class="inline-flex items-center gap-1.5 font-label-md text-label-md text-loss-crimson hover:underline p-2 active:opacity-75 transition-opacity">
+<span class="material-symbols-outlined text-[16px]">report_problem</span>
+        Dispute or Flag Transaction
+      </button>
+</div>
+</div>
+</div></main></body></html>
