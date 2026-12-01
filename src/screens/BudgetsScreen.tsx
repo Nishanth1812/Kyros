@@ -25,7 +25,7 @@ import {
   IconCircle,
   CurrencyAmount,
 } from "../components/DesignSystem";
-import { budgetHorizon } from "../lib/budgetHorizon";
+import { budgetHorizon, budgetSummary } from "../lib/budgetHorizon";
 import { ErrorBanner, ErrorView, LoadingView } from "../components/StateViews";
 import {
   calculateBudgetProgress,
@@ -217,6 +217,8 @@ export default function BudgetsScreen() {
         item.nextDueDate <= bounds.dateTo,
     )
     .sort((a, b) => a.nextDueDate.localeCompare(b.nextDueDate));
+  let summary: ReturnType<typeof budgetSummary> | null = null;
+  try { summary = budgetSummary(recurring, goals); } catch { /* Keep the rest of the budget usable if totals overflow. */ }
   const horizon = budgetHorizon(now, overallProgress?.remainingMinor ?? 0);
   const row = {
     flexDirection: "row" as const,
@@ -246,12 +248,12 @@ export default function BudgetsScreen() {
       <AppHeader onProfilePress={() => navigation.navigate("Settings")} />
       <View style={[row, { marginTop: 8, marginBottom: 12 }]}>
         <View style={{ flex: 1 }}>
-          <Text style={[tokens.type.labelSmall, muted]}>
+          <Text style={[{ fontFamily: 'Inter-400' }, [tokens.type.labelSmall, muted]]}>
             FINANCIAL TELEMETRY
           </Text>
           <Text
             accessibilityRole="header"
-            style={[tokens.type.headline, text, { fontWeight: "700" }]}
+            style={[{ fontFamily: 'Inter-400' }, [tokens.type.headline, text, { fontFamily: "Inter-700" }]]}
           >
             Budgets &amp; Horizon
           </Text>
@@ -296,7 +298,7 @@ export default function BudgetsScreen() {
           ) : null}
           <Card style={{ marginBottom: 20 }}>
             <View style={row}>
-              <Text style={[tokens.type.labelSmall, muted, { flex: 1 }]}>
+              <Text style={[{ fontFamily: 'Inter-400' }, [tokens.type.labelSmall, muted, { flex: 1 }]]}>
                 {currentMonthLabel(now).toUpperCase()} BUDGET HORIZON
               </Text>
               {overallProgress ? (
@@ -332,13 +334,13 @@ export default function BudgetsScreen() {
                     amountMinor={Math.abs(overallProgress.remainingMinor)}
                     style={tokens.type.metric}
                   />
-                  <Text style={[muted, { fontSize: 12, marginLeft: 4 }]}>
+                  <Text style={[{ fontFamily: 'Inter-400' }, [muted, { fontSize: 12, marginLeft: 4 }]]}>
                     {overallProgress.remainingMinor < 0
                       ? "over budget"
                       : "unallocated"}
                   </Text>
                 </View>
-                <Text style={[muted, { fontSize: 12, marginTop: 2 }]}>
+                <Text style={[{ fontFamily: 'Inter-400' }, [muted, { fontSize: 12, marginTop: 2 }]]}>
                   {overallProgress.remainingMinor < 0
                     ? "Spending exceeded"
                     : "Liquid headspace left of"}{" "}
@@ -346,12 +348,12 @@ export default function BudgetsScreen() {
                 </Text>
                 <View style={[row, { marginTop: 12, marginBottom: 6 }]}>
                   <Text
-                    style={[tokens.type.labelSmall, muted, { flexShrink: 1 }]}
+                    style={[{ fontFamily: 'Inter-400' }, [tokens.type.labelSmall, muted, { flexShrink: 1 }]]}
                   >
                     {formatMinorUnits(overallProgress.spentMinor)} consumed (
                     {getBudgetThreshold(overallProgress).percentUsed}%)
                   </Text>
-                  <Text style={[tokens.type.labelSmall, text]}>
+                  <Text style={[{ fontFamily: 'Inter-400' }, [tokens.type.labelSmall, text]]}>
                     {horizon.daysLeft} Days Remaining
                   </Text>
                 </View>
@@ -360,6 +362,7 @@ export default function BudgetsScreen() {
                     overallProgress.spentMinor / overallProgress.budgetMinor
                   }
                   height={12}
+                  gradient
                 />
                 <View
                   style={[
@@ -373,22 +376,21 @@ export default function BudgetsScreen() {
                   ]}
                 >
                   <IconCircle
+                    name="speed"
                     size={32}
                     color={colors.income}
                     backgroundColor={c.card}
-                  >
-                    ◴
-                  </IconCircle>
+                  />
                   <View style={{ flex: 1, marginLeft: 8 }}>
                     <Text
-                      style={[tokens.type.labelSmall, { color: colors.income }]}
+                      style={[{ fontFamily: 'Inter-400' }, [tokens.type.labelSmall, { color: colors.income }]]}
                     >
                       RECOMMENDED VELOCITY
                     </Text>
-                    <Text style={[text, { fontWeight: "700" }]}>
+                    <Text style={[{ fontFamily: 'Inter-400' }, [text, { fontFamily: "Inter-700" }]]}>
                       {formatMinorUnits(horizon.safePerDayMinor)}{" "}
                       <Text
-                        style={[muted, { fontWeight: "400", fontSize: 12 }]}
+                        style={[{ fontFamily: 'Inter-400' }, [muted, { fontFamily: "Inter-400", fontSize: 12 }]]}
                       >
                         / day safe spend
                       </Text>
@@ -401,7 +403,7 @@ export default function BudgetsScreen() {
                   accessibilityLabel="Edit overall limit"
                   style={styles.button}
                 >
-                  <Text style={{ color: c.action, fontWeight: "700" }}>
+                  <Text style={[{ fontFamily: 'Inter-400' }, { color: c.action, fontFamily: "Inter-700" }]}>
                     Edit overall limit
                   </Text>
                 </Pressable>
@@ -413,16 +415,29 @@ export default function BudgetsScreen() {
                 accessibilityLabel="Set overall limit"
                 style={styles.button}
               >
-                <Text style={{ color: c.action, fontWeight: "700" }}>
-                  + Set overall limit
+                <Text style={[{ fontFamily: 'Inter-400' }, { color: c.action, fontFamily: "Inter-700" }]}>
+                  Set overall limit
                 </Text>
               </Pressable>
             )}
           </Card>
+          {summary && (summary.fixedOutflowMinor > 0 || activeGoals.length > 0) ? (
+            <View style={{ flexDirection: "row", gap: 8, marginBottom: 20 }}>
+              {summary.fixedOutflowMinor > 0 ? <Card style={{ flex: 1, flexDirection: "row", alignItems: "center", gap: 8, padding: 12 }}>
+                <IconCircle name="account_balance" size={32} color={c.action} />
+                <View style={{ flex: 1 }}><Text style={{ fontFamily: "Inter-400", color: c.muted, fontSize: 12 }}>Fixed Outflows</Text><Text style={{ fontFamily: "SpaceGrotesk-700", color: c.text, fontSize: 15 }}>{formatMinorUnits(summary.fixedOutflowMinor)}</Text><Text style={{ fontFamily: "Inter-400", color: c.muted, fontSize: 11 }}>Monthly recurring</Text></View>
+              </Card> : null}
+              {activeGoals.length > 0 ? <Card style={{ flex: 1, flexDirection: "row", alignItems: "center", gap: 8, padding: 12 }}>
+                <IconCircle name="savings" size={32} color={colors.income} />
+                <View style={{ flex: 1 }}><Text style={{ fontFamily: "Inter-400", color: c.muted, fontSize: 12 }}>Savings Goals</Text><Text style={{ fontFamily: "SpaceGrotesk-700", color: c.text, fontSize: 15 }}>{formatMinorUnits(summary.savingsMinor)}</Text><Text style={{ fontFamily: "Inter-400", color: c.muted, fontSize: 11 }}>Saved in active goals</Text></View>
+              </Card> : null}
+            </View>
+          ) : null}
+          {!summary ? <ErrorBanner message="Budget summary totals exceed the supported range." /> : null}
           <View style={[row, { marginBottom: 8 }]}>
             <Text
               accessibilityRole="header"
-              style={[text, { fontSize: 16, fontWeight: "700" }]}
+              style={[{ fontFamily: 'Inter-400' }, [text, { fontSize: 16, fontFamily: "Inter-700" }]]}
             >
               Category Allocations
             </Text>
@@ -430,7 +445,7 @@ export default function BudgetsScreen() {
           </View>
           <Card style={{ padding: 12, marginBottom: 20 }}>
             {expenseCategories.length === 0 ? (
-              <Text style={muted}>
+              <Text style={[{ fontFamily: 'Inter-400' }, muted]}>
                 No expense categories yet. Add one from the Add tab to set a
                 category limit.
               </Text>
@@ -474,17 +489,15 @@ export default function BudgetsScreen() {
                           flex: 1,
                         }}
                       >
-                        <IconCircle size={32} color={c.text}>
-                          •
-                        </IconCircle>
+                        <IconCircle name="pie_chart" size={32} color={c.text} />
                         <View style={{ flex: 1 }}>
                           <Text
                             numberOfLines={1}
-                            style={[text, { fontSize: 14, fontWeight: "700" }]}
+                            style={[{ fontFamily: 'Inter-400' }, [text, { fontSize: 14, fontFamily: "Inter-700" }]]}
                           >
                             {category.name}
                           </Text>
-                          <Text style={[muted, { fontSize: 12 }]}>
+                          <Text style={[{ fontFamily: 'Inter-400' }, [muted, { fontSize: 12 }]]}>
                             {entry
                               ? `${formatMinorUnits(entry.spentMinor)} spent of ${formatMinorUnits(entry.budgetMinor)} cap`
                               : "Not set"}
@@ -493,19 +506,19 @@ export default function BudgetsScreen() {
                       </View>
                       <View style={{ alignItems: "flex-end", marginLeft: 8 }}>
                         <Text
-                          style={[text, { fontSize: 15, fontWeight: "700" }]}
+                          style={[{ fontFamily: 'Inter-400' }, [text, { fontSize: 15, fontFamily: "Inter-700" }]]}
                         >
                           {threshold ? `${threshold.percentUsed}%` : "Set"}
                         </Text>
                         {entry && threshold ? (
                           <Text
-                            style={{
+                            style={[{ fontFamily: 'Inter-400' }, {
                               color: threshold.overspentMinor
                                 ? colors.danger
                                 : colors.income,
                               fontSize: 11,
-                              fontWeight: "600",
-                            }}
+                              fontFamily: "Inter-600",
+                            }]}
                           >
                             {threshold.overspentMinor
                               ? `${formatMinorUnits(threshold.overspentMinor)} over`
@@ -537,7 +550,7 @@ export default function BudgetsScreen() {
           <View style={[row, { marginBottom: 8 }]}>
             <Text
               accessibilityRole="header"
-              style={[text, { fontSize: 16, fontWeight: "700" }]}
+              style={[{ fontFamily: 'Inter-400' }, [text, { fontSize: 16, fontFamily: "Inter-700" }]]}
             >
               Target Vaults
             </Text>
@@ -549,7 +562,7 @@ export default function BudgetsScreen() {
               accessibilityHint="Opens savings goals with targets and contributions"
               style={styles.button}
             >
-              <Text style={{ color: c.action, fontWeight: "700" }}>Open</Text>
+              <Text style={[{ fontFamily: 'Inter-400' }, { color: c.action, fontFamily: "Inter-700" }]}>Open</Text>
             </Pressable>
           </View>
           <View
@@ -567,18 +580,17 @@ export default function BudgetsScreen() {
                   style={{ flexGrow: 1, flexBasis: "45%", padding: 12 }}
                 >
                   <IconCircle
+                    name="savings"
                     color={c.action}
                     backgroundColor={c.action + "18"}
-                  >
-                    ◇
-                  </IconCircle>
-                  <Text style={[text, { fontWeight: "700", marginTop: 12 }]}>
+                  />
+                  <Text style={[{ fontFamily: 'Inter-400' }, [text, { fontFamily: "Inter-700", marginTop: 12 }]]}>
                     {goal.title}
                   </Text>
-                  <Text style={[text, { fontWeight: "700", marginTop: 4 }]}>
+                  <Text style={[{ fontFamily: 'Inter-400' }, [text, { fontFamily: "Inter-700", marginTop: 4 }]]}>
                     {formatMinorUnits(goal.currentSavedMinor)}
                   </Text>
-                  <Text style={[muted, { fontSize: 12, marginBottom: 8 }]}>
+                  <Text style={[{ fontFamily: 'Inter-400' }, [muted, { fontSize: 12, marginBottom: 8 }]]}>
                     Target: {formatMinorUnits(goal.targetAmountMinor)}
                   </Text>
                   <ProgressBar
@@ -588,7 +600,7 @@ export default function BudgetsScreen() {
               ))
             ) : (
               <Card style={{ flex: 1 }}>
-                <Text style={muted}>
+                <Text style={[{ fontFamily: 'Inter-400' }, muted]}>
                   Track targets like an emergency fund or a trip.
                 </Text>
               </Card>
@@ -598,10 +610,10 @@ export default function BudgetsScreen() {
             <>
               <Text
                 accessibilityRole="header"
-                style={[
+                style={[{ fontFamily: 'Inter-400' }, [
                   text,
-                  { fontSize: 16, fontWeight: "700", marginBottom: 8 },
-                ]}
+                  { fontSize: 16, fontFamily: "Inter-700", marginBottom: 8 },
+                ]]}
               >
                 Scheduled Commitments
               </Text>
@@ -609,18 +621,18 @@ export default function BudgetsScreen() {
                 {upcoming.map((item) => (
                   <View key={item.id} style={[row, { paddingVertical: 8 }]}>
                     <View style={{ flex: 1 }}>
-                      <Text style={[text, { fontWeight: "700" }]}>
+                      <Text style={[{ fontFamily: 'Inter-400' }, [text, { fontFamily: "Inter-700" }]]}>
                         {item.description ||
                           categories.find(
                             (category) => category.id === item.categoryId,
                           )?.name ||
                           "Expense"}
                       </Text>
-                      <Text style={[muted, { fontSize: 12 }]}>
+                      <Text style={[{ fontFamily: 'Inter-400' }, [muted, { fontSize: 12 }]]}>
                         {item.nextDueDate}
                       </Text>
                     </View>
-                    <Text style={{ color: colors.danger, fontWeight: "700" }}>
+                    <Text style={[{ fontFamily: 'Inter-400' }, { color: colors.danger, fontFamily: "Inter-700" }]}>
                       −{formatMinorUnits(item.amountMinor)}
                     </Text>
                   </View>
@@ -646,11 +658,11 @@ export default function BudgetsScreen() {
             ]}
           >
             <Text
-              style={{
+              style={[{ fontFamily: 'Inter-400' }, {
                 color: "#FFFFFF",
-                fontWeight: "700",
+                fontFamily: "Inter-700",
                 textAlign: "center",
-              }}
+              }]}
             >
               Adjust Overall Budget
             </Text>
