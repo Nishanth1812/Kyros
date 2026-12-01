@@ -22,6 +22,8 @@ import { touchTargetStyle } from '../theme/layout';
 import { useTheme, useThemedStyles } from '../theme/ThemeContext';
 import { type ThemeColors, elevation, fontSize, radius, spacing } from '../theme/theme';
 import CategoryPicker from './CategoryPicker';
+import { useTransactions } from '../state/TransactionsContext';
+import { Pill } from './DesignSystem';
 
 type FieldErrors = Partial<Record<ValidationField | 'form', string>>;
 
@@ -32,6 +34,7 @@ export interface TransactionFormValues {
   date: string;
   description: string | null;
   categoryId: number;
+  accountId?: number | null;
 }
 
 export interface TransactionFormProps {
@@ -65,6 +68,9 @@ export default function TransactionForm({
 }: TransactionFormProps) {
   const styles = useThemedStyles(createStyles);
   const { colors } = useTheme();
+  const { accounts } = useTransactions();
+  const [accountId, setAccountId] = useState<number | null>(() => initialValues?.accountId ?? null);
+  const [accountChanged, setAccountChanged] = useState(false);
   const [type, setType] = useState<TransactionType>(
     () => initialValues?.type ?? 'expense'
   );
@@ -89,7 +95,7 @@ export default function TransactionForm({
   // signature keeps this stable for object literals that are recreated on
   // every parent render.
   const initialSignature = initialValues
-    ? `${initialValues.type}|${initialValues.amountMinor}|${initialValues.date}|${initialValues.description ?? ''}|${initialValues.categoryId}`
+    ? `${initialValues.type}|${initialValues.amountMinor}|${initialValues.date}|${initialValues.description ?? ''}|${initialValues.categoryId}|${initialValues.accountId ?? ""}`
     : '';
   useEffect(() => {
     setType(initialValues?.type ?? 'expense');
@@ -97,6 +103,8 @@ export default function TransactionForm({
     setDate(initialValues?.date ?? todayISO());
     setDescription(initialValues?.description ?? '');
     setCategoryId(initialValues?.categoryId ?? null);
+    setAccountId(initialValues?.accountId ?? null);
+    setAccountChanged(false);
     setErrors({});
     submittingRef.current = false;
     setSubmitting(false);
@@ -173,7 +181,7 @@ export default function TransactionForm({
     submittingRef.current = true;
     setSubmitting(true);
     try {
-      await onSubmit({ ...validation.value, categoryId });
+      await onSubmit({ ...validation.value, categoryId, ...(!initialValues || accountChanged ? { accountId } : {}) });
       // Creating a new entry starts fresh; editing keeps the values on screen
       // so a failed close or a retry never loses what the user typed.
       if (!initialValues) {
@@ -282,6 +290,12 @@ export default function TransactionForm({
         </Text>
       ) : null}
 
+      <Text style={[styles.label, styles.labelSpaced]}>Account (optional)</Text>
+      <View accessibilityRole="radiogroup" accessibilityLabel="Account" style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 8 }}>
+        {[{ id: null, name: 'Unlinked' }, ...accounts].map((account) => <Pressable key={account.id ?? 'none'} accessibilityRole="radio" accessibilityLabel={account.name} accessibilityState={{ selected: accountId === account.id, disabled: submitting }} disabled={submitting} onPress={() => { setAccountId(account.id); setAccountChanged(true); }} style={[styles.accountOption, { justifyContent: 'center' }]}><Pill color={accountId === account.id ? colors.onPrimary : colors.text} backgroundColor={accountId === account.id ? colors.primary : colors.background}>{account.name}</Pill></Pressable>)}
+      </View>
+      {accountId !== null && !accounts.some(account => account.id === accountId) ? <Text style={styles.helperText}>Previously linked account is unavailable.</Text> : null}
+
       <Text style={[styles.label, styles.labelSpaced]}>Date</Text>
       <TextInput
         value={date}
@@ -360,6 +374,7 @@ export default function TransactionForm({
 }
 
 const createStyles = (colors: ThemeColors) => StyleSheet.create({
+  accountOption: { ...touchTargetStyle },
   card: {
     backgroundColor: colors.surface,
     borderRadius: radius.lg,

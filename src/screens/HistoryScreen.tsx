@@ -17,7 +17,10 @@ import {
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import EditTransactionModal from '../components/EditTransactionModal';
-import { AppHeader } from '../components/DesignSystem';
+import { AppHeader, Card, CurrencyAmount, ProgressBar } from '../components/DesignSystem';
+import { currentMonthBounds } from '../lib/dates';
+import { designColors } from '../theme/theme';
+import { summarizeTransactions } from '../lib/summaries';
 import {
   EmptyState,
   ErrorBanner,
@@ -55,7 +58,7 @@ function toMessage(error: unknown): string {
 }
 
 function entryLabel(count: number): string {
-  return `${count} ${count === 1 ? 'entry' : 'entries'} · newest first`;
+  return `${count} ${count === 1 ? 'entry' : 'entries'} Â· newest first`;
 }
 
 function hasActiveFilters(filters: TransactionFilters): boolean {
@@ -81,7 +84,16 @@ export default function HistoryScreen() {
   const navigation = useNavigation<Navigation>();
   const styles = useThemedStyles(createStyles);
   const insets = useSafeAreaInsets();
-  const { colors } = useTheme();
+  const { colors, isDark } = useTheme();
+  const design = designColors[isDark ? 'dark' : 'light'];
+  const [showFilters, setShowFilters] = useState(false);
+  const month = currentMonthBounds(new Date());
+  const monthSummary = summarizeTransactions(transactions, categories, month.dateFrom, month.dateTo);
+  const monthOutflow = monthSummary.periodExpenseMinor;
+  const previousMonth = currentMonthBounds(new Date(new Date().getFullYear(), new Date().getMonth() - 1, 1));
+  const previousOutflow = summarizeTransactions(transactions, categories, previousMonth.dateFrom, previousMonth.dateTo).periodExpenseMinor;
+  const change = previousOutflow ? ((monthOutflow - previousOutflow) / previousOutflow * 100).toFixed(1) : null;
+  const segmentColors = [design.action, design.growth, '#64748B', '#D97706', '#8B5CF6'];
   const [refreshing, setRefreshing] = useState(false);
   const [filters, setFilters] = useState<TransactionFilters>({});
   const [query, setQuery] = useState('');
@@ -211,7 +223,7 @@ export default function HistoryScreen() {
         <TextInput
           value={query}
           onChangeText={setQuery}
-          placeholder="Search notes, category, or amount"
+          placeholder={`Search ${transactions.length} transactions...`}
           placeholderTextColor={colors.textSecondary}
           autoCapitalize="none"
           autoCorrect={false}
@@ -230,7 +242,7 @@ export default function HistoryScreen() {
               pressed ? styles.pressed : null,
             ]}
           >
-            <Text style={styles.clearSearchText}>✕</Text>
+            <Text style={styles.clearSearchText}>âœ•</Text>
           </Pressable>
         ) : null}
       </View>
@@ -277,19 +289,31 @@ export default function HistoryScreen() {
         </ScrollView>
       ) : null}
 
-      <TransactionFiltersBar
+      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ paddingHorizontal: 16, gap: 8, paddingBottom: 8 }}>
+        {[
+          { label: `All ${transactions.length}`, onPress: () => setFilters({}), selected: !hasActiveFilters(filters) },
+          { label: 'This Month', onPress: () => setFilters(month), selected: filters.dateFrom === month.dateFrom && filters.dateTo === month.dateTo },
+          { label: 'Inflow', onPress: () => setFilters({ type: 'income' }), selected: filters.type === 'income' },
+          { label: 'Outflow', onPress: () => setFilters({ type: 'expense' }), selected: filters.type === 'expense' },
+          { label: 'Filters', onPress: () => setShowFilters(!showFilters), selected: showFilters },
+        ].map(chip => <Pressable key={chip.label} onPress={chip.onPress} accessibilityRole="button" accessibilityState={{ selected: chip.selected }} style={[styles.quickChip, { justifyContent: 'center', paddingHorizontal: 14, borderRadius: 24, backgroundColor: chip.selected ? design.text : design.inset }]}><Text style={{ color: chip.selected ? design.canvas : design.text, fontSize: 12, fontWeight: '600' }}>{chip.label}</Text></Pressable>)}
+      </ScrollView>
+      <Card style={{ marginHorizontal: 16, marginTop: 8, marginBottom: 8 }}>
+        <Text style={{ color: design.muted, fontSize: 11, fontWeight: '700', letterSpacing: 0.5 }}>{new Date().toLocaleString('en-IN', { month: 'long' }).toUpperCase()} OUTFLOW</Text>
+        <CurrencyAmount amountMinor={monthOutflow} style={{ marginTop: 10 }} />
+        <Text style={{ color: design.muted, marginTop: 8, fontSize: 12 }}>{new Date(new Date().getFullYear(), new Date().getMonth() + 1, 0).getDate()} days{change !== null ? ` · ${Number(change) > 0 ? '+' : ''}${change}% vs last month` : ''}</Text>
+        <View style={{ marginTop: 16 }}><ProgressBar value={monthOutflow ? 1 : 0} segments={monthSummary.expenseByCategory.map((item, index) => ({ value: item.amountMinor / monthOutflow, color: segmentColors[index % segmentColors.length] }))} /></View>
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 12, marginTop: 12 }}>{monthSummary.expenseByCategory.map((item, index) => <Text key={item.categoryId} style={{ color: design.muted, fontSize: 12 }}><Text style={{ color: segmentColors[index % segmentColors.length] }}>● </Text>{item.categoryName} {Math.round(item.amountMinor / monthOutflow * 100)}%</Text>)}</View>
+      </Card>
+      {showFilters ? <TransactionFiltersBar
         categories={categories}
         value={filters}
         onChange={setFilters}
         onClear={clearFilters}
         active={hasActiveFilters(filters)}
-      />
+      /> : null}
 
-      {visible.length > 0 ? (
-        <Text style={styles.sectionTitle} accessibilityRole="header">
-          Entries
-        </Text>
-      ) : null}
+
     </View>
   );
 
@@ -327,8 +351,7 @@ export default function HistoryScreen() {
     <View style={styles.screen}>
       <View style={[styles.header, { paddingTop: insets.top + spacing.md }]}>
         <AppHeader onProfilePress={() => navigation.navigate('Settings')} />
-        <Text accessibilityRole="header" style={{ color: colors.textPrimary, fontSize: 20, fontWeight: '700' }}>History</Text>
-        <Text style={{ color: colors.textSecondary }}>{status === 'ready' ? (active ? `${visible.length} of ${transactions.length} entries � newest first` : entryLabel(transactions.length)) : 'Your saved entries'}</Text>
+
       </View>
 
       {status === 'loading' ? <LoadingView /> : null}
@@ -372,6 +395,7 @@ export default function HistoryScreen() {
 
 const createStyles = (colors: ThemeColors) =>
   StyleSheet.create({
+    quickChip: { ...touchTargetStyle },
     screen: {
       flex: 1,
       backgroundColor: colors.background,

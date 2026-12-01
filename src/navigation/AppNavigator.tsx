@@ -19,6 +19,7 @@ import DashboardScreen from '../screens/DashboardScreen';
 import DataManagementScreen from '../screens/DataManagementScreen';
 import FinancialGoalsScreen from '../screens/FinancialGoalsScreen';
 import HistoryScreen from '../screens/HistoryScreen';
+import TransactionDetailScreen from '../screens/TransactionDetailScreen';
 import RecurringTransactionsScreen from '../screens/RecurringTransactionsScreen';
 import SettingsScreen from '../screens/SettingsScreen';
 import { useTheme } from '../theme/ThemeContext';
@@ -34,11 +35,6 @@ const Stack = createNativeStackNavigator<RootStackParamList>();
 function AccountsPlaceholder() {
   const { colors } = useTheme();
   return <View style={{ flex: 1, backgroundColor: colors.background, padding: 24 }}><Text style={{ color: colors.textPrimary }}>Accounts</Text></View>;
-}
-
-function TransactionDetailPlaceholder() {
-  const { colors } = useTheme();
-  return <View style={{ flex: 1, backgroundColor: colors.background, padding: 24 }}><Text style={{ color: colors.textPrimary }}>Transaction detail</Text></View>;
 }
 
 function MainTabs() {
@@ -113,7 +109,7 @@ export default function AppNavigator() {
       >
         <Stack.Screen name="MainTabs" component={MainTabs} />
         <Stack.Screen name="AddTransaction" component={AddTransactionScreen} options={{ presentation: 'modal' }} />
-        <Stack.Screen name="TransactionDetail" component={TransactionDetailPlaceholder} />
+        <Stack.Screen name="TransactionDetail" component={TransactionDetailScreen} />
         <Stack.Screen name="Analytics" component={AnalyticsScreen} />
         <Stack.Screen name="Settings" component={SettingsScreen} />
         <Stack.Screen name="Data" component={DataManagementScreen} />
