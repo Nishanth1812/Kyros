@@ -134,6 +134,6 @@ describe('History FlatList source contract', () => {
     expect(attribute(screen, errors[0], 'onRetry')).toContain('refresh()');
     const emptyStates = findJsx(screen, 'EmptyState');
     expect(emptyStates).toHaveLength(1);
-    expect(attribute(screen, emptyStates[0], 'onAdd')).toContain("navigate('Add')");
+    expect(attribute(screen, emptyStates[0], 'onAdd')).toContain("navigate('AddTransaction')");
   });
 });

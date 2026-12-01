@@ -352,7 +352,7 @@ export default function HistoryScreen() {
           {actionError ? <ErrorBanner message={actionError} /> : null}
 
           {transactions.length === 0 ? (
-            <EmptyState onAdd={() => navigation.navigate('Add')} />
+            <EmptyState onAdd={() => navigation.navigate('AddTransaction')} />
           ) : (
             <TransactionList
               transactions={visible}

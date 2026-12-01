@@ -109,6 +109,10 @@ export default function DashboardScreen() {
         onSettingsPress={() => navigation.navigate('Settings')}
       />
 
+      <Pressable accessibilityRole="button" accessibilityLabel="Add transaction" onPress={() => navigation.navigate('AddTransaction')} style={styles.addButton}>
+        <Text style={{ color: colors.primary, fontWeight: '700' }}>+ Add</Text>
+      </Pressable>
+
       {status === 'loading' ? <LoadingView /> : null}
       {status === 'error' ? (
         <ErrorView
@@ -283,6 +287,7 @@ export default function DashboardScreen() {
 }
 
 const createStyles = (colors: ThemeColors) => StyleSheet.create({
+    addButton: { ...touchTargetStyle, alignSelf: 'flex-end', justifyContent: 'center', paddingHorizontal: spacing.lg },
   screen: {
     flex: 1,
     backgroundColor: colors.background,

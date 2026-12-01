@@ -7,7 +7,7 @@ import {
 } from '@react-navigation/native';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import { useMemo } from 'react';
-import { Text } from 'react-native';
+import { Text, View } from 'react-native';
 
 import AddTransactionScreen from '../screens/AddTransactionScreen';
 import AnalyticsScreen from '../screens/AnalyticsScreen';
@@ -30,11 +30,21 @@ const Tab = createBottomTabNavigator<RootTabParamList>();
 const Stack = createNativeStackNavigator<RootStackParamList>();
 
 const tabIcons: Record<(typeof PRIMARY_TAB_ROUTES)[number], string> = {
-  Dashboard: '⊞',
-  Add: '＋',
+  Dashboard: '⌂',
   History: '≡',
   Budgets: '◴',
+  Accounts: '▣',
 };
+
+function AccountsPlaceholder() {
+  const { colors } = useTheme();
+  return <View style={{ flex: 1, backgroundColor: colors.background, padding: 24 }}><Text style={{ color: colors.textPrimary }}>Accounts</Text></View>;
+}
+
+function TransactionDetailPlaceholder() {
+  const { colors } = useTheme();
+  return <View style={{ flex: 1, backgroundColor: colors.background, padding: 24 }}><Text style={{ color: colors.textPrimary }}>Transaction detail</Text></View>;
+}
 
 function MainTabs() {
   const { colors } = useTheme();
@@ -68,11 +78,6 @@ function MainTabs() {
         options={{ tabBarLabel: 'Home', tabBarAccessibilityLabel: 'Dashboard tab, view financial summary' }}
       />
       <Tab.Screen
-        name="Add"
-        component={AddTransactionScreen}
-        options={{ tabBarAccessibilityLabel: 'Add transaction tab, record income or expense' }}
-      />
-      <Tab.Screen
         name="History"
         component={HistoryScreen}
         options={{ tabBarLabel: 'Activity', tabBarAccessibilityLabel: 'Transaction history tab, browse and filter transactions' }}
@@ -82,6 +87,7 @@ function MainTabs() {
         component={BudgetsScreen}
         options={{ tabBarAccessibilityLabel: 'Monthly budgets tab, set and track spending limits' }}
       />
+      <Tab.Screen name="Accounts" component={AccountsPlaceholder} options={{ tabBarAccessibilityLabel: 'Accounts tab' }} />
     </Tab.Navigator>
   );
 }
@@ -116,6 +122,8 @@ export default function AppNavigator() {
         }}
       >
         <Stack.Screen name="MainTabs" component={MainTabs} />
+        <Stack.Screen name="AddTransaction" component={AddTransactionScreen} options={{ presentation: 'modal' }} />
+        <Stack.Screen name="TransactionDetail" component={TransactionDetailPlaceholder} />
         <Stack.Screen name="Analytics" component={AnalyticsScreen} />
         <Stack.Screen name="Settings" component={SettingsScreen} />
         <Stack.Screen name="Data" component={DataManagementScreen} />
