@@ -4,7 +4,7 @@ import {
   useNavigation,
 } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
-import { useMemo, useState } from 'react';
+import { useCallback, useMemo, useState } from 'react';
 import {
   Alert,
   Pressable,
@@ -89,14 +89,14 @@ export default function HistoryScreen() {
   const [editing, setEditing] = useState<Transaction | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
 
-  const handleRefresh = async () => {
+  const handleRefresh = useCallback(async () => {
     setRefreshing(true);
     try {
       await refresh();
     } finally {
       setRefreshing(false);
     }
-  };
+  }, [refresh]);
 
   // Derive the visible rows from the shared context data. An incomplete or
   // reversed date range is ignored rather than collapsing the list into a
@@ -149,7 +149,7 @@ export default function HistoryScreen() {
   const searching = query.trim() !== '' || selectedTag !== null;
   const active = hasActiveFilters(filters) || searching;
 
-  const handleDelete = (transaction: Transaction) => {
+  const handleDelete = useCallback((transaction: Transaction) => {
     Alert.alert(
       'Delete transaction',
       `Delete this ${transaction.type} of ${formatMinorUnits(
@@ -164,8 +164,9 @@ export default function HistoryScreen() {
             void (async () => {
               setActionError(null);
               try {
+                // The context reloads after a successful delete, so this screen
+                // does not need a second refresh here.
                 await deleteTransaction(transaction.id);
-                await refresh();
               } catch (cause) {
                 setActionError(toMessage(cause));
               }
@@ -174,12 +175,12 @@ export default function HistoryScreen() {
         },
       ]
     );
-  };
+  }, [deleteTransaction]);
 
   const handleEditSubmit = async (input: NewTransactionInput) => {
     if (!editing) return;
+    // updateTransaction already reloads the context lists.
     await updateTransaction(editing.id, input);
-    await refresh();
   };
 
   const clearFilters = () => setFilters({});
@@ -199,6 +200,128 @@ export default function HistoryScreen() {
       current !== null && current.toLowerCase() === tag.toLowerCase() ? null : tag
     );
   };
+
+  // The filter controls live in the list header so they scroll away with the
+  // rows instead of permanently taking height away from the transaction list.
+  // `listInset` cancels the list's own horizontal padding so these blocks keep
+  // the same alignment they had as direct children of the screen.
+  const listHeader = (
+    <View style={styles.listInset}>
+      <View style={styles.searchRow}>
+        <TextInput
+          value={query}
+          onChangeText={setQuery}
+          placeholder="Search notes, category, or amount"
+          placeholderTextColor={colors.textSecondary}
+          autoCapitalize="none"
+          autoCorrect={false}
+          returnKeyType="search"
+          accessibilityLabel="Search transactions"
+          accessibilityHint="Filters history by description, category name, or amount"
+          style={styles.searchInput}
+        />
+        {query.length > 0 ? (
+          <Pressable
+            onPress={() => setQuery('')}
+            accessibilityRole="button"
+            accessibilityLabel="Clear search text"
+            style={({ pressed }) => [
+              styles.clearSearchButton,
+              pressed ? styles.pressed : null,
+            ]}
+          >
+            <Text style={styles.clearSearchText}>✕</Text>
+          </Pressable>
+        ) : null}
+      </View>
+
+      {availableTags.length > 0 ? (
+        <ScrollView
+          horizontal
+          showsHorizontalScrollIndicator={false}
+          style={styles.tagScroll}
+          contentContainerStyle={styles.tagScrollContent}
+          accessibilityRole="radiogroup"
+          accessibilityLabel="Filter by hashtag"
+        >
+          {availableTags.map((tag) => {
+            const selected =
+              selectedTag !== null &&
+              selectedTag.toLowerCase() === tag.toLowerCase();
+            return (
+              <Pressable
+                key={tag}
+                onPress={() => toggleTag(tag)}
+                accessibilityRole="radio"
+                accessibilityLabel={`Filter by ${tag}`}
+                accessibilityHint="Toggles this hashtag filter"
+                accessibilityState={{ selected }}
+                style={({ pressed }) => [
+                  styles.tagChip,
+                  selected ? styles.tagChipSelected : null,
+                  pressed ? styles.pressed : null,
+                ]}
+              >
+                <Text
+                  style={[
+                    styles.tagText,
+                    selected ? styles.tagTextSelected : null,
+                  ]}
+                  numberOfLines={1}
+                >
+                  {tag}
+                </Text>
+              </Pressable>
+            );
+          })}
+        </ScrollView>
+      ) : null}
+
+      <TransactionFiltersBar
+        categories={categories}
+        value={filters}
+        onChange={setFilters}
+        onClear={clearFilters}
+        active={hasActiveFilters(filters)}
+      />
+
+      {visible.length > 0 ? (
+        <Text style={styles.sectionTitle} accessibilityRole="header">
+          Entries
+        </Text>
+      ) : null}
+    </View>
+  );
+
+  const noMatches = (
+    <View
+      style={[styles.centered, styles.listInset]}
+      accessible
+      accessibilityLabel="No transactions match the current search and filters"
+    >
+      <Text style={styles.stateTitle} accessibilityRole="header">
+        No matches
+      </Text>
+      <Text style={styles.stateText}>
+        {searching
+          ? 'No transactions match this search. Try a different word or hashtag, or clear the search to see all entries.'
+          : 'No transactions match these filters. Try different filters or clear them to see all entries.'}
+      </Text>
+      {filterError ? (
+        <Text style={styles.filterError} accessibilityRole="alert">
+          {filterError}
+        </Text>
+      ) : null}
+      <Pressable
+        onPress={clearAll}
+        accessibilityRole="button"
+        accessibilityLabel="Clear search and filters"
+        style={({ pressed }) => [styles.button, pressed ? styles.buttonPressed : null]}
+      >
+        <Text style={styles.buttonText}>Clear search and filters</Text>
+      </Pressable>
+    </View>
+  );
 
   return (
     <View style={styles.screen}>
@@ -228,138 +351,25 @@ export default function HistoryScreen() {
           {error ? <ErrorBanner message={error} /> : null}
           {actionError ? <ErrorBanner message={actionError} /> : null}
 
-          {transactions.length > 0 ? (
-            <>
-              <View style={styles.searchRow}>
-                <TextInput
-                  value={query}
-                  onChangeText={setQuery}
-                  placeholder="Search notes, category, or amount"
-                  placeholderTextColor={colors.textSecondary}
-                  autoCapitalize="none"
-                  autoCorrect={false}
-                  returnKeyType="search"
-                  accessibilityLabel="Search transactions"
-                  accessibilityHint="Filters history by description, category name, or amount"
-                  style={styles.searchInput}
-                />
-                {query.length > 0 ? (
-                  <Pressable
-                    onPress={() => setQuery('')}
-                    accessibilityRole="button"
-                    accessibilityLabel="Clear search text"
-                    style={({ pressed }) => [
-                      styles.clearSearchButton,
-                      pressed ? styles.pressed : null,
-                    ]}
-                  >
-                    <Text style={styles.clearSearchText}>✕</Text>
-                  </Pressable>
-                ) : null}
-              </View>
-
-              {availableTags.length > 0 ? (
-                <ScrollView
-                  horizontal
-                  showsHorizontalScrollIndicator={false}
-                  style={styles.tagScroll}
-                  contentContainerStyle={styles.tagScrollContent}
-                  accessibilityRole="radiogroup"
-                  accessibilityLabel="Filter by hashtag"
-                >
-                  {availableTags.map((tag) => {
-                    const selected =
-                      selectedTag !== null &&
-                      selectedTag.toLowerCase() === tag.toLowerCase();
-                    return (
-                      <Pressable
-                        key={tag}
-                        onPress={() => toggleTag(tag)}
-                        accessibilityRole="radio"
-                        accessibilityLabel={`Filter by ${tag}`}
-                        accessibilityHint="Toggles this hashtag filter"
-                        accessibilityState={{ selected }}
-                        style={({ pressed }) => [
-                          styles.tagChip,
-                          selected ? styles.tagChipSelected : null,
-                          pressed ? styles.pressed : null,
-                        ]}
-                      >
-                        <Text
-                          style={[
-                            styles.tagText,
-                            selected ? styles.tagTextSelected : null,
-                          ]}
-                          numberOfLines={1}
-                        >
-                          {tag}
-                        </Text>
-                      </Pressable>
-                    );
-                  })}
-                </ScrollView>
-              ) : null}
-
-              <TransactionFiltersBar
-                categories={categories}
-                value={filters}
-                onChange={setFilters}
-                onClear={clearFilters}
-                active={hasActiveFilters(filters)}
-              />
-            </>
-          ) : null}
-
           {transactions.length === 0 ? (
             <EmptyState onAdd={() => navigation.navigate('Add')} />
-          ) : visible.length === 0 ? (
-            <View
-              style={styles.centered}
-              accessible
-              accessibilityLabel="No transactions match the current search and filters"
-            >
-              <Text style={styles.stateTitle} accessibilityRole="header">
-                No matches
-              </Text>
-              <Text style={styles.stateText}>
-                {searching
-                  ? 'No transactions match this search. Try a different word or hashtag, or clear the search to see all entries.'
-                  : 'No transactions match these filters. Try different filters or clear them to see all entries.'}
-              </Text>
-              {filterError ? (
-                <Text style={styles.filterError} accessibilityRole="alert">
-                  {filterError}
-                </Text>
-              ) : null}
-              <Pressable
-                onPress={clearAll}
-                accessibilityRole="button"
-                accessibilityLabel="Clear search and filters"
-                style={({ pressed }) => [styles.button, pressed ? styles.buttonPressed : null]}
-              >
-                <Text style={styles.buttonText}>Clear search and filters</Text>
-              </Pressable>
-            </View>
           ) : (
-            <>
-              <Text style={styles.sectionTitle} accessibilityRole="header">
-                Entries
-              </Text>
-              <TransactionList
-                transactions={visible}
-                refreshing={refreshing}
-                onRefresh={() => void handleRefresh()}
-                onEdit={setEditing}
-                onDelete={handleDelete}
-              />
-            </>
+            <TransactionList
+              transactions={visible}
+              refreshing={refreshing}
+              onRefresh={handleRefresh}
+              onEdit={setEditing}
+              onDelete={handleDelete}
+              header={listHeader}
+              emptyComponent={noMatches}
+            />
           )}
         </>
       ) : null}
 
       <EditTransactionModal
         transaction={editing}
-        categories={categories}
+        categories={categories.filter((category) => !category.isArchived || category.id === editing?.categoryId)}
         onClose={() => setEditing(null)}
         onSubmit={(input) => handleEditSubmit(input)}
         onCreateCategory={addCategory}
@@ -373,6 +383,11 @@ const createStyles = (colors: ThemeColors) =>
     screen: {
       flex: 1,
       backgroundColor: colors.background,
+    },
+    // The list content is horizontally padded; undo that for blocks that
+    // already carry their own page-width/padding styles.
+    listInset: {
+      marginHorizontal: -spacing.md,
     },
     header: {
       ...responsivePageWidthStyle,

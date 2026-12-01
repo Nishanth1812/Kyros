@@ -219,4 +219,46 @@ describe('backupStorage', () => {
       close();
     }
   });
+
+  it('restores a JSON-serialized multi-chunk V1 backup without re-parsing', async () => {
+    const { db, close } = createBunSqliteAdapter();
+    try {
+      await initializeSchema(db);
+      const manyTransactions = Array.from({ length: 125 }, (_, i) => ({
+        id: i + 1,
+        type: 'expense' as const,
+        amountMinor: 1000 + i,
+        date: '2026-11-20',
+        description: `Tx #${i + 1}`,
+        createdAt: 1700000000000 + i,
+        categoryId: 101,
+      }));
+      const rawJson = JSON.stringify({
+        meta: {
+          version: 1,
+          appVersion: '0.4.0',
+          exportedAt: '2026-11-23T15:00:00.000Z',
+        },
+        data: {
+          categories: [{ id: 101, type: 'expense', name: 'Food', isBuiltin: true }],
+          transactions: manyTransactions,
+          budgets: [],
+        },
+      });
+
+      const result = await restoreBackupData(db, rawJson);
+      expect(result.transactionsCount).toBe(125);
+      const countRow = await db.getFirstAsync<{ count: number }>(
+        'SELECT COUNT(*) AS count FROM transactions;'
+      );
+      expect(countRow?.count).toBe(125);
+      // V1 backup should also seed any missing built-in categories.
+      const catCount = await db.getFirstAsync<{ count: number }>(
+        'SELECT COUNT(*) AS count FROM categories;'
+      );
+      expect(catCount?.count).toBe(12);
+    } finally {
+      close();
+    }
+  });
 });

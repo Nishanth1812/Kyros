@@ -8,10 +8,12 @@ import com.facebook.react.bridge.Promise
 import com.facebook.react.bridge.ReactApplicationContext
 import com.facebook.react.bridge.ReactContextBaseJavaModule
 import com.facebook.react.bridge.ReactMethod
+import java.util.concurrent.Executors
 
 class KyrosFileModule(reactContext: ReactApplicationContext) :
   ReactContextBaseJavaModule(reactContext), ActivityEventListener {
 
+  private val ioExecutor = Executors.newSingleThreadExecutor()
   private var pendingCreatePromise: Promise? = null
   private var pendingCreateContent: String? = null
   private var pendingOpenPromise: Promise? = null
@@ -96,14 +98,21 @@ class KyrosFileModule(reactContext: ReactApplicationContext) :
 
         if (resultCode == Activity.RESULT_OK && data?.data != null) {
           val uri = data.data!!
-          try {
-            reactApplicationContext.contentResolver.openOutputStream(uri)?.use { output ->
-              output.write((content ?: "").toByteArray(Charsets.UTF_8))
-              output.flush()
+          ioExecutor.execute {
+            try {
+              val output = reactApplicationContext.contentResolver.openOutputStream(uri)
+              if (output == null) {
+                promise.reject("E_WRITE_FAILED", "Could not open output stream for selected file")
+                return@execute
+              }
+              output.use { stream ->
+                stream.write((content ?: "").toByteArray(Charsets.UTF_8))
+                stream.flush()
+              }
+              promise.resolve(true)
+            } catch (e: Exception) {
+              promise.reject("E_WRITE_FAILED", e.message, e)
             }
-            promise.resolve(true)
-          } catch (e: Exception) {
-            promise.reject("E_WRITE_FAILED", e.message, e)
           }
         } else {
           promise.resolve(false)
@@ -118,19 +127,30 @@ class KyrosFileModule(reactContext: ReactApplicationContext) :
 
         if (resultCode == Activity.RESULT_OK && data?.data != null) {
           val uri = data.data!!
-          try {
-            val text = reactApplicationContext.contentResolver.openInputStream(uri)?.bufferedReader(Charsets.UTF_8)?.use {
-              it.readText()
+          ioExecutor.execute {
+            try {
+              val input = reactApplicationContext.contentResolver.openInputStream(uri)
+              if (input == null) {
+                promise.reject("E_READ_FAILED", "Could not open input stream for selected file")
+                return@execute
+              }
+              val text = input.bufferedReader(Charsets.UTF_8).use { it.readText() }
+              promise.resolve(text)
+            } catch (e: Exception) {
+              promise.reject("E_READ_FAILED", e.message, e)
             }
-            promise.resolve(text)
-          } catch (e: Exception) {
-            promise.reject("E_READ_FAILED", e.message, e)
           }
         } else {
           promise.resolve(null)
         }
       }
     }
+  }
+
+  override fun invalidate() {
+    reactApplicationContext.removeActivityEventListener(this)
+    ioExecutor.shutdown()
+    super.invalidate()
   }
 
   override fun onNewIntent(intent: Intent) {}

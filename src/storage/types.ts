@@ -117,7 +117,7 @@ export interface SQLiteDatabaseLike {
     source: string,
     ...params: SQLiteValue[]
   ): Promise<T | null>;
-  withTransactionAsync?(task: () => Promise<void>): Promise<void>;
+  withTransactionAsync?(task: (tx: SQLiteDatabaseLike) => Promise<void>): Promise<void>;
 }
 
 export interface TransactionStorage {

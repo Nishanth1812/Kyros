@@ -1,8 +1,9 @@
 import {
   createSyncStorage,
+  isTombstoneEntityType,
   toEpochMs,
-  withAtomicTransaction,
 } from './syncStorage';
+import { withAtomicTransaction } from './transaction';
 import {
   BudgetRecord,
   Category,
@@ -19,9 +20,8 @@ import {
   Transaction,
   TransactionType,
 } from './types';
-import { MAX_AMOUNT_MINOR_UNITS } from './validation';
+import { isValidCalendarDate, MAX_AMOUNT_MINOR_UNITS } from './validation';
 
-const DATE_REGEX = /^\d{4}-\d{2}-\d{2}$/;
 const FREQUENCIES: ReadonlyArray<RecurringFrequency> = ['daily', 'weekly', 'monthly', 'yearly'];
 
 /** Entity types in deletion order: dependents before the categories they point at. */
@@ -46,7 +46,7 @@ function isNonNegativeInt(value: unknown): value is number {
 }
 
 function isValidDate(value: unknown): value is string {
-  return typeof value === 'string' && DATE_REGEX.test(value);
+  return typeof value === 'string' && isValidCalendarDate(value);
 }
 
 function isConstraintError(error: unknown): boolean {
@@ -60,30 +60,120 @@ function lastChanged(updatedAt: unknown, createdAt: number): number {
   return updated > 0 ? updated : toEpochMs(createdAt);
 }
 
+interface SyncStateCache {
+  tombstones: Map<string, number>;
+  categories: Map<number, { type: TransactionType; updatedAt: number; isArchived: boolean }>;
+  transactions: Map<number, number>;
+  budgetsById: Map<number, { categoryId: number | null; updatedAt: number }>;
+  budgetsByScope: Map<number | null, { id: number; updatedAt: number }>;
+  goals: Map<number, number>;
+  recurring: Map<number, number>;
+}
+
+function tombstoneKey(entityType: TombstoneEntityType, entityId: number): string {
+  return `${entityType}:${entityId}`;
+}
+
+async function loadSyncStateCache(tx: SQLiteDatabaseLike): Promise<SyncStateCache> {
+  const [tombRows, catRows, txRows, budgetRows, goalRows, recurringRows] = await Promise.all([
+    tx.getAllAsync<{ entity_type: string; entity_id: number; deleted_at: number }>(
+      'SELECT entity_type, entity_id, deleted_at FROM deleted_tombstones;'
+    ),
+    tx.getAllAsync<{ id: number; type: TransactionType; is_archived: number; updated_at: number | null }>(
+      'SELECT id, type, is_archived, updated_at FROM categories;'
+    ),
+    tx.getAllAsync<{ id: number; created_at: number; updated_at: number | null }>(
+      'SELECT id, created_at, updated_at FROM transactions;'
+    ),
+    tx.getAllAsync<{ id: number; category_id: number | null; updated_at: number | null }>(
+      'SELECT id, category_id, updated_at FROM budgets;'
+    ),
+    tx.getAllAsync<{ id: number; created_at: number; updated_at: number }>(
+      'SELECT id, created_at, updated_at FROM financial_goals;'
+    ),
+    tx.getAllAsync<{ id: number; created_at: number; updated_at: number }>(
+      'SELECT id, created_at, updated_at FROM recurring_transactions;'
+    ),
+  ]);
+
+  const tombstones = new Map<string, number>();
+  for (const row of tombRows) {
+    if (!isTombstoneEntityType(row.entity_type)) continue;
+    const key = tombstoneKey(row.entity_type, row.entity_id);
+    const prev = tombstones.get(key) ?? 0;
+    if (row.deleted_at > prev) tombstones.set(key, row.deleted_at);
+  }
+
+  const categories = new Map<number, { type: TransactionType; updatedAt: number; isArchived: boolean }>();
+  for (const row of catRows) {
+    categories.set(row.id, {
+      type: row.type,
+      updatedAt: toEpochMs(row.updated_at),
+      isArchived: row.is_archived === 1,
+    });
+  }
+
+  const transactions = new Map<number, number>();
+  for (const row of txRows) {
+    transactions.set(row.id, lastChanged(row.updated_at, row.created_at));
+  }
+
+  const budgetsById = new Map<number, { categoryId: number | null; updatedAt: number }>();
+  const budgetsByScope = new Map<number | null, { id: number; updatedAt: number }>();
+  for (const row of budgetRows) {
+    const updatedAt = toEpochMs(row.updated_at);
+    const scope = row.category_id ?? null;
+    budgetsById.set(row.id, { categoryId: scope, updatedAt });
+    budgetsByScope.set(scope, { id: row.id, updatedAt });
+  }
+
+  const goals = new Map<number, number>();
+  for (const row of goalRows) {
+    goals.set(row.id, lastChanged(row.updated_at, row.created_at));
+  }
+
+  const recurring = new Map<number, number>();
+  for (const row of recurringRows) {
+    recurring.set(row.id, lastChanged(row.updated_at, row.created_at));
+  }
+
+  return {
+    tombstones,
+    categories,
+    transactions,
+    budgetsById,
+    budgetsByScope,
+    goals,
+    recurring,
+  };
+}
+
 /**
  * A tombstone wins when it is at least as new as the incoming record. An edit
  * strictly newer than a local tombstone resurrects the entity.
  */
-async function isBlockedByTombstone(
-  storage: SyncStorage,
+function isBlockedByTombstone(
+  cache: SyncStateCache,
   entityType: TombstoneEntityType,
   entityId: number,
   incomingTimestamp: number
-): Promise<boolean> {
-  const tombstone = await storage.getTombstone(entityType, entityId);
-  if (!tombstone) return false;
-  return tombstone.deletedAt >= incomingTimestamp;
+): boolean {
+  const deletedAt = cache.tombstones.get(tombstoneKey(entityType, entityId));
+  return deletedAt !== undefined && deletedAt >= incomingTimestamp;
 }
 
 async function resurrectIfNewer(
   storage: SyncStorage,
+  cache: SyncStateCache,
   entityType: TombstoneEntityType,
   entityId: number,
   incomingTimestamp: number
 ): Promise<void> {
-  const tombstone = await storage.getTombstone(entityType, entityId);
-  if (tombstone && tombstone.deletedAt < incomingTimestamp) {
+  const key = tombstoneKey(entityType, entityId);
+  const deletedAt = cache.tombstones.get(key);
+  if (deletedAt !== undefined && deletedAt < incomingTimestamp) {
     await storage.clearTombstones(entityType, entityId);
+    cache.tombstones.delete(key);
   }
 }
 
@@ -99,31 +189,38 @@ export async function generateSyncDelta(
   const storage = createSyncStorage(db);
   await storage.initialize();
 
-  const transactions = await storage.listChangedTransactions(since);
-  const categories = await storage.listChangedCategories(since);
-  const budgets = await storage.listChangedBudgets(since);
-  const goals = await storage.listChangedGoals(since);
-  const recurring = await storage.listChangedRecurring(since);
-  const tombstones = await storage.listTombstones(since);
+  return withAtomicTransaction(db, async (tx) => {
+    const snapshot = createSyncStorage(tx, { initialized: true });
+    const [transactions, categories, budgets, goals, recurring, tombstones] =
+      await Promise.all([
+        snapshot.listChangedTransactions(since),
+        snapshot.listChangedCategories(since),
+        snapshot.listChangedBudgets(since),
+        snapshot.listChangedGoals(since),
+        snapshot.listChangedRecurring(since),
+        snapshot.listTombstones(since),
+      ]);
 
-  return {
-    version: 1,
-    clientTimestamp: Math.trunc(Date.now()),
-    sinceTimestamp: since,
-    changes: {
-      transactions,
-      categories,
-      budgets,
-      goals,
-      recurring,
-    },
-    tombstones,
-  };
+    return {
+      version: 1,
+      clientTimestamp: Math.trunc(Date.now()),
+      sinceTimestamp: since,
+      changes: {
+        transactions,
+        categories,
+        budgets,
+        goals,
+        recurring,
+      },
+      tombstones,
+    };
+  });
 }
 
 async function deleteEntity(
   db: SQLiteDatabaseLike,
   storage: SyncStorage,
+  cache: SyncStateCache,
   entityType: TombstoneEntityType,
   entityId: number,
   deletedAt: number,
@@ -131,540 +228,520 @@ async function deleteEntity(
 ): Promise<void> {
   switch (entityType) {
     case 'transaction': {
-      const row = await db.getFirstAsync<{ created_at: number; updated_at: number | null }>(
-        'SELECT created_at, updated_at FROM transactions WHERE id = ?;',
-        entityId
-      );
-      if (row && lastChanged(row.updated_at, row.created_at) <= deletedAt) {
+      const localTs = cache.transactions.get(entityId);
+      if (localTs !== undefined && localTs <= deletedAt) {
         await db.runAsync('DELETE FROM transactions WHERE id = ?;', entityId);
+        cache.transactions.delete(entityId);
         counts.deleted += 1;
-      } else if (row) {
+      } else if (localTs !== undefined) {
         counts.skipped += 1;
       }
       break;
     }
     case 'recurring': {
-      const row = await db.getFirstAsync<{ created_at: number; updated_at: number }>(
-        'SELECT created_at, updated_at FROM recurring_transactions WHERE id = ?;',
-        entityId
-      );
-      if (row && lastChanged(row.updated_at, row.created_at) <= deletedAt) {
+      const localTs = cache.recurring.get(entityId);
+      if (localTs !== undefined && localTs <= deletedAt) {
         await db.runAsync('DELETE FROM recurring_transactions WHERE id = ?;', entityId);
+        cache.recurring.delete(entityId);
         counts.deleted += 1;
-      } else if (row) {
+      } else if (localTs !== undefined) {
         counts.skipped += 1;
       }
       break;
     }
     case 'budget': {
-      const row = await db.getFirstAsync<{ updated_at: number | null }>(
-        'SELECT updated_at FROM budgets WHERE id = ?;',
-        entityId
-      );
-      if (row && toEpochMs(row.updated_at) <= deletedAt) {
+      const local = cache.budgetsById.get(entityId);
+      if (local !== undefined && local.updatedAt <= deletedAt) {
         await db.runAsync('DELETE FROM budgets WHERE id = ?;', entityId);
+        cache.budgetsById.delete(entityId);
+        cache.budgetsByScope.delete(local.categoryId);
         counts.deleted += 1;
-      } else if (row) {
+      } else if (local !== undefined) {
         counts.skipped += 1;
       }
       break;
     }
     case 'goal': {
-      const row = await db.getFirstAsync<{ created_at: number; updated_at: number }>(
-        'SELECT created_at, updated_at FROM financial_goals WHERE id = ?;',
-        entityId
-      );
-      if (row && lastChanged(row.updated_at, row.created_at) <= deletedAt) {
+      const localTs = cache.goals.get(entityId);
+      if (localTs !== undefined && localTs <= deletedAt) {
         await db.runAsync('DELETE FROM financial_goals WHERE id = ?;', entityId);
+        cache.goals.delete(entityId);
         counts.deleted += 1;
-      } else if (row) {
+      } else if (localTs !== undefined) {
         counts.skipped += 1;
       }
       break;
     }
     case 'category': {
-      const row = await db.getFirstAsync<{ updated_at: number | null }>(
-        'SELECT updated_at FROM categories WHERE id = ?;',
-        entityId
-      );
-      if (!row) break;
-      if (toEpochMs(row.updated_at) > deletedAt) {
+      const local = cache.categories.get(entityId);
+      if (!local) break;
+      if (local.updatedAt > deletedAt) {
         counts.skipped += 1;
         return;
       }
       // Deleting a category that still owns rows would break foreign keys, and
       // reassigning money without the user's target category is unsafe. Leave
       // it in place; the local category management flow can reassign first.
-      const dependents = await db.getFirstAsync<{ count: number }>(
-        `SELECT (
-           (SELECT COUNT(*) FROM transactions WHERE category_id = ?) +
-           (SELECT COUNT(*) FROM recurring_transactions WHERE category_id = ?) +
-           (SELECT COUNT(*) FROM budgets WHERE category_id = ?)
-         ) AS count;`,
+      const dependents = await db.getFirstAsync<{ has_dependents: number }>(
+        `SELECT EXISTS (
+           SELECT 1 FROM transactions WHERE category_id = ?
+           UNION ALL SELECT 1 FROM recurring_transactions WHERE category_id = ?
+           UNION ALL SELECT 1 FROM budgets WHERE category_id = ?
+         ) AS has_dependents;`,
         entityId,
         entityId,
         entityId
       );
-      if (toEpochMs(dependents?.count) > 0) {
+      if (dependents?.has_dependents) {
         counts.skipped += 1;
         return;
       }
       await db.runAsync('DELETE FROM categories WHERE id = ?;', entityId);
+      cache.categories.delete(entityId);
       counts.deleted += 1;
       break;
     }
   }
 
   await storage.recordTombstone(entityType, entityId, deletedAt);
+  const key = tombstoneKey(entityType, entityId);
+  cache.tombstones.set(key, Math.max(cache.tombstones.get(key) ?? 0, deletedAt));
 }
 
-function applyCategory(
+async function applyCategory(
   db: SQLiteDatabaseLike,
   storage: SyncStorage,
+  cache: SyncStateCache,
   category: Category,
   counts: SyncEntityCounts
 ): Promise<void> {
-  return (async () => {
-    if (
-      !category ||
-      !isPositiveInt(category.id) ||
-      (category.type !== 'income' && category.type !== 'expense') ||
-      typeof category.name !== 'string' ||
-      category.name.trim().length === 0 ||
-      category.name.trim().length > 40
-    ) {
-      counts.skipped += 1;
-      return;
-    }
-    const incomingTimestamp = toEpochMs(category.updatedAt);
-    const local = await db.getFirstAsync<{ updated_at: number | null }>(
-      'SELECT updated_at FROM categories WHERE id = ?;',
-      category.id
-    );
-    if (local && toEpochMs(local.updated_at) >= incomingTimestamp) {
-      counts.skipped += 1;
-      return;
-    }
-    if (await isBlockedByTombstone(storage, 'category', category.id, incomingTimestamp)) {
-      counts.skipped += 1;
-      return;
-    }
-    await resurrectIfNewer(storage, 'category', category.id, incomingTimestamp);
+  if (
+    !category ||
+    !isPositiveInt(category.id) ||
+    (category.type !== 'income' && category.type !== 'expense') ||
+    typeof category.name !== 'string' ||
+    category.name.trim().length === 0 ||
+    category.name.trim().length > 40
+  ) {
+    counts.skipped += 1;
+    return;
+  }
+  const incomingTimestamp = toEpochMs(category.updatedAt);
+  const local = cache.categories.get(category.id);
+  if (local && local.updatedAt >= incomingTimestamp) {
+    counts.skipped += 1;
+    return;
+  }
+  if (isBlockedByTombstone(cache, 'category', category.id, incomingTimestamp)) {
+    counts.skipped += 1;
+    return;
+  }
 
-    try {
-      if (local) {
-        await db.runAsync(
-          `UPDATE categories SET type = ?, name = ?, is_builtin = ?, is_archived = ?, updated_at = ?
-           WHERE id = ?;`,
-          category.type,
-          category.name.trim(),
-          category.isBuiltin ? 1 : 0,
-          category.isArchived ? 1 : 0,
-          incomingTimestamp,
-          category.id
-        );
-        counts.updated += 1;
-      } else {
-        await db.runAsync(
-          `INSERT INTO categories (id, type, name, is_builtin, is_archived, updated_at)
-           VALUES (?, ?, ?, ?, ?, ?);`,
-          category.id,
-          category.type,
-          category.name.trim(),
-          category.isBuiltin ? 1 : 0,
-          category.isArchived ? 1 : 0,
-          incomingTimestamp
-        );
-        counts.inserted += 1;
-      }
-    } catch (error) {
-      if (!isConstraintError(error)) throw error;
-      counts.skipped += 1;
+  try {
+    if (local) {
+      await db.runAsync(
+        `UPDATE categories SET type = ?, name = ?, is_builtin = ?, is_archived = ?, updated_at = ?
+         WHERE id = ?;`,
+        category.type,
+        category.name.trim(),
+        category.isBuiltin ? 1 : 0,
+        category.isArchived ? 1 : 0,
+        incomingTimestamp,
+        category.id
+      );
+      counts.updated += 1;
+    } else {
+      await db.runAsync(
+        `INSERT INTO categories (id, type, name, is_builtin, is_archived, updated_at)
+         VALUES (?, ?, ?, ?, ?, ?);`,
+        category.id,
+        category.type,
+        category.name.trim(),
+        category.isBuiltin ? 1 : 0,
+        category.isArchived ? 1 : 0,
+        incomingTimestamp
+      );
+      counts.inserted += 1;
     }
-  })();
+    cache.categories.set(category.id, {
+      type: category.type,
+      updatedAt: incomingTimestamp,
+      isArchived: Boolean(category.isArchived),
+    });
+    await resurrectIfNewer(storage, cache, 'category', category.id, incomingTimestamp);
+  } catch (error) {
+    if (!isConstraintError(error)) throw error;
+    counts.skipped += 1;
+  }
 }
 
-function applyTransaction(
+async function applyTransaction(
   db: SQLiteDatabaseLike,
   storage: SyncStorage,
+  cache: SyncStateCache,
   transaction: Transaction,
   counts: SyncEntityCounts
 ): Promise<void> {
-  return (async () => {
-    if (
-      !transaction ||
-      !isPositiveInt(transaction.id) ||
-      (transaction.type !== 'income' && transaction.type !== 'expense') ||
-      !isPositiveInt(transaction.amountMinor) ||
-      transaction.amountMinor > MAX_AMOUNT_MINOR_UNITS ||
-      !isValidDate(transaction.date) ||
-      !isPositiveInt(transaction.categoryId) ||
-      (transaction.description !== null &&
-        transaction.description !== undefined &&
-        typeof transaction.description !== 'string')
-    ) {
-      counts.skipped += 1;
-      return;
-    }
+  if (
+    !transaction ||
+    !isPositiveInt(transaction.id) ||
+    (transaction.type !== 'income' && transaction.type !== 'expense') ||
+    !isPositiveInt(transaction.amountMinor) ||
+    transaction.amountMinor > MAX_AMOUNT_MINOR_UNITS ||
+    !isValidDate(transaction.date) ||
+    !isPositiveInt(transaction.categoryId) ||
+    (transaction.description !== null &&
+      transaction.description !== undefined &&
+      typeof transaction.description !== 'string')
+  ) {
+    counts.skipped += 1;
+    return;
+  }
 
-    const createdAt = toEpochMs(transaction.createdAt);
-    const incomingTimestamp = lastChanged(transaction.updatedAt, createdAt);
-    if (createdAt <= 0 || incomingTimestamp <= 0) {
-      counts.skipped += 1;
-      return;
-    }
+  const createdAt = toEpochMs(transaction.createdAt);
+  const incomingTimestamp = lastChanged(transaction.updatedAt, createdAt);
+  if (createdAt <= 0 || incomingTimestamp <= 0) {
+    counts.skipped += 1;
+    return;
+  }
 
-    const category = await db.getFirstAsync<{ type: TransactionType }>(
-      'SELECT type FROM categories WHERE id = ?;',
-      transaction.categoryId
-    );
-    if (!category || category.type !== transaction.type) {
-      counts.skipped += 1;
-      return;
-    }
+  const category = cache.categories.get(transaction.categoryId);
+  if (!category || category.type !== transaction.type) {
+    counts.skipped += 1;
+    return;
+  }
 
-    const local = await db.getFirstAsync<{ created_at: number; updated_at: number | null }>(
-      'SELECT created_at, updated_at FROM transactions WHERE id = ?;',
-      transaction.id
-    );
-    if (local && lastChanged(local.updated_at, local.created_at) >= incomingTimestamp) {
-      counts.skipped += 1;
-      return;
-    }
-    if (await isBlockedByTombstone(storage, 'transaction', transaction.id, incomingTimestamp)) {
-      counts.skipped += 1;
-      return;
-    }
-    await resurrectIfNewer(storage, 'transaction', transaction.id, incomingTimestamp);
+  const localTs = cache.transactions.get(transaction.id);
+  if (localTs !== undefined && localTs >= incomingTimestamp) {
+    counts.skipped += 1;
+    return;
+  }
+  if (isBlockedByTombstone(cache, 'transaction', transaction.id, incomingTimestamp)) {
+    counts.skipped += 1;
+    return;
+  }
 
-    const description =
-      typeof transaction.description === 'string' && transaction.description.trim().length > 0
-        ? transaction.description.trim()
-        : null;
+  const description =
+    typeof transaction.description === 'string' && transaction.description.trim().length > 0
+      ? transaction.description.trim()
+      : null;
 
-    try {
-      if (local) {
-        await db.runAsync(
-          `UPDATE transactions
-           SET type = ?, amount_minor = ?, date = ?, description = ?, category_id = ?, updated_at = ?
-           WHERE id = ?;`,
-          transaction.type,
-          transaction.amountMinor,
-          transaction.date,
-          description,
-          transaction.categoryId,
-          incomingTimestamp,
-          transaction.id
-        );
-        counts.updated += 1;
-      } else {
-        await db.runAsync(
-          `INSERT INTO transactions
-             (id, type, amount_minor, date, description, created_at, category_id, updated_at)
-           VALUES (?, ?, ?, ?, ?, ?, ?, ?);`,
-          transaction.id,
-          transaction.type,
-          transaction.amountMinor,
-          transaction.date,
-          description,
-          createdAt,
-          transaction.categoryId,
-          incomingTimestamp
-        );
-        counts.inserted += 1;
-      }
-    } catch (error) {
-      if (!isConstraintError(error)) throw error;
-      counts.skipped += 1;
+  try {
+    if (localTs !== undefined) {
+      await db.runAsync(
+        `UPDATE transactions
+         SET type = ?, amount_minor = ?, date = ?, description = ?, category_id = ?, updated_at = ?
+         WHERE id = ?;`,
+        transaction.type,
+        transaction.amountMinor,
+        transaction.date,
+        description,
+        transaction.categoryId,
+        incomingTimestamp,
+        transaction.id
+      );
+      counts.updated += 1;
+    } else {
+      await db.runAsync(
+        `INSERT INTO transactions
+           (id, type, amount_minor, date, description, created_at, category_id, updated_at)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?);`,
+        transaction.id,
+        transaction.type,
+        transaction.amountMinor,
+        transaction.date,
+        description,
+        createdAt,
+        transaction.categoryId,
+        incomingTimestamp
+      );
+      counts.inserted += 1;
     }
-  })();
+    cache.transactions.set(transaction.id, incomingTimestamp);
+    await resurrectIfNewer(storage, cache, 'transaction', transaction.id, incomingTimestamp);
+  } catch (error) {
+    if (!isConstraintError(error)) throw error;
+    counts.skipped += 1;
+  }
 }
 
-function applyBudget(
+async function applyBudget(
   db: SQLiteDatabaseLike,
   storage: SyncStorage,
+  cache: SyncStateCache,
   budget: BudgetRecord,
   counts: SyncEntityCounts
 ): Promise<void> {
-  return (async () => {
-    if (
-      !budget ||
-      !isPositiveInt(budget.id) ||
-      !isPositiveInt(budget.amountMinor) ||
-      budget.amountMinor > MAX_AMOUNT_MINOR_UNITS ||
-      (budget.categoryId !== null &&
-        budget.categoryId !== undefined &&
-        !isPositiveInt(budget.categoryId))
-    ) {
+  if (
+    !budget ||
+    !isPositiveInt(budget.id) ||
+    !isPositiveInt(budget.amountMinor) ||
+    budget.amountMinor > MAX_AMOUNT_MINOR_UNITS ||
+    (budget.categoryId !== null &&
+      budget.categoryId !== undefined &&
+      !isPositiveInt(budget.categoryId))
+  ) {
+    counts.skipped += 1;
+    return;
+  }
+  const categoryId = budget.categoryId ?? null;
+  const incomingTimestamp = toEpochMs(budget.updatedAt);
+
+  if (categoryId !== null) {
+    const category = cache.categories.get(categoryId);
+    if (!category || category.type !== 'expense') {
       counts.skipped += 1;
       return;
     }
-    const categoryId = budget.categoryId ?? null;
-    const incomingTimestamp = toEpochMs(budget.updatedAt);
+    if (category.isArchived && !cache.budgetsById.has(budget.id)) {
+      counts.skipped += 1;
+      return;
+    }
+  }
 
-    if (categoryId !== null) {
-      const category = await db.getFirstAsync<{ type: TransactionType }>(
-        'SELECT type FROM categories WHERE id = ?;',
-        categoryId
+  const localById = cache.budgetsById.get(budget.id);
+  if (localById && localById.updatedAt >= incomingTimestamp) {
+    counts.skipped += 1;
+    return;
+  }
+  if (isBlockedByTombstone(cache, 'budget', budget.id, incomingTimestamp)) {
+    counts.skipped += 1;
+    return;
+  }
+
+  const localForScope = localById ? undefined : cache.budgetsByScope.get(categoryId);
+
+  if (localForScope && localForScope.updatedAt >= incomingTimestamp) {
+    counts.skipped += 1;
+    return;
+  }
+
+  try {
+    if (localById) {
+      await db.runAsync(
+        'UPDATE budgets SET category_id = ?, amount_minor = ?, updated_at = ? WHERE id = ?;',
+        categoryId,
+        budget.amountMinor,
+        incomingTimestamp,
+        budget.id
       );
-      if (!category || category.type !== 'expense') {
-        counts.skipped += 1;
-        return;
+      if (localById.categoryId !== categoryId) {
+        cache.budgetsByScope.delete(localById.categoryId);
       }
+      cache.budgetsById.set(budget.id, { categoryId, updatedAt: incomingTimestamp });
+      cache.budgetsByScope.set(categoryId, { id: budget.id, updatedAt: incomingTimestamp });
+      counts.updated += 1;
+    } else if (localForScope) {
+      // A different id already owns this scope; the unique scope index means
+      // the row is updated in place instead of duplicated.
+      await db.runAsync(
+        'UPDATE budgets SET amount_minor = ?, updated_at = ? WHERE id = ?;',
+        budget.amountMinor,
+        incomingTimestamp,
+        localForScope.id
+      );
+      cache.budgetsById.set(localForScope.id, { categoryId, updatedAt: incomingTimestamp });
+      cache.budgetsByScope.set(categoryId, { id: localForScope.id, updatedAt: incomingTimestamp });
+      counts.updated += 1;
+    } else {
+      await db.runAsync(
+        'INSERT INTO budgets (id, category_id, amount_minor, updated_at) VALUES (?, ?, ?, ?);',
+        budget.id,
+        categoryId,
+        budget.amountMinor,
+        incomingTimestamp
+      );
+      cache.budgetsById.set(budget.id, { categoryId, updatedAt: incomingTimestamp });
+      cache.budgetsByScope.set(categoryId, { id: budget.id, updatedAt: incomingTimestamp });
+      counts.inserted += 1;
     }
-
-    const localById = await db.getFirstAsync<{ updated_at: number | null }>(
-      'SELECT updated_at FROM budgets WHERE id = ?;',
-      budget.id
-    );
-    if (localById && toEpochMs(localById.updated_at) >= incomingTimestamp) {
-      counts.skipped += 1;
-      return;
-    }
-    if (await isBlockedByTombstone(storage, 'budget', budget.id, incomingTimestamp)) {
-      counts.skipped += 1;
-      return;
-    }
-    await resurrectIfNewer(storage, 'budget', budget.id, incomingTimestamp);
-
-    const localForScope = localById
-      ? null
-      : await db.getFirstAsync<{ id: number; updated_at: number | null }>(
-          'SELECT id, updated_at FROM budgets WHERE category_id IS ?;',
-          categoryId
-        );
-
-    if (localForScope && toEpochMs(localForScope.updated_at) >= incomingTimestamp) {
-      counts.skipped += 1;
-      return;
-    }
-
-    try {
-      if (localById) {
-        await db.runAsync(
-          'UPDATE budgets SET category_id = ?, amount_minor = ?, updated_at = ? WHERE id = ?;',
-          categoryId,
-          budget.amountMinor,
-          incomingTimestamp,
-          budget.id
-        );
-        counts.updated += 1;
-      } else if (localForScope) {
-        // A different id already owns this scope; the unique scope index means
-        // the row is updated in place instead of duplicated.
-        await db.runAsync(
-          'UPDATE budgets SET amount_minor = ?, updated_at = ? WHERE id = ?;',
-          budget.amountMinor,
-          incomingTimestamp,
-          localForScope.id
-        );
-        counts.updated += 1;
-      } else {
-        await db.runAsync(
-          'INSERT INTO budgets (id, category_id, amount_minor, updated_at) VALUES (?, ?, ?, ?);',
-          budget.id,
-          categoryId,
-          budget.amountMinor,
-          incomingTimestamp
-        );
-        counts.inserted += 1;
-      }
-    } catch (error) {
-      if (!isConstraintError(error)) throw error;
-      counts.skipped += 1;
-    }
-  })();
+    if (!localForScope) await resurrectIfNewer(storage, cache, 'budget', budget.id, incomingTimestamp);
+  } catch (error) {
+    if (!isConstraintError(error)) throw error;
+    counts.skipped += 1;
+  }
 }
 
-function applyGoal(
+async function applyGoal(
   db: SQLiteDatabaseLike,
   storage: SyncStorage,
+  cache: SyncStateCache,
   goal: FinancialGoal,
   counts: SyncEntityCounts
 ): Promise<void> {
-  return (async () => {
-    if (
-      !goal ||
-      !isPositiveInt(goal.id) ||
-      typeof goal.title !== 'string' ||
-      goal.title.trim().length === 0 ||
-      goal.title.trim().length > 60 ||
-      !isPositiveInt(goal.targetAmountMinor) ||
-      goal.targetAmountMinor > MAX_AMOUNT_MINOR_UNITS ||
-      !isNonNegativeInt(goal.currentSavedMinor) ||
-      goal.currentSavedMinor > MAX_AMOUNT_MINOR_UNITS ||
-      (goal.targetDate !== null &&
-        goal.targetDate !== undefined &&
-        !isValidDate(goal.targetDate)) ||
-      (goal.status !== 'active' && goal.status !== 'completed' && goal.status !== 'cancelled')
-    ) {
-      counts.skipped += 1;
-      return;
-    }
+  if (
+    !goal ||
+    !isPositiveInt(goal.id) ||
+    typeof goal.title !== 'string' ||
+    goal.title.trim().length === 0 ||
+    goal.title.trim().length > 60 ||
+    !isPositiveInt(goal.targetAmountMinor) ||
+    goal.targetAmountMinor > MAX_AMOUNT_MINOR_UNITS ||
+    !isNonNegativeInt(goal.currentSavedMinor) ||
+    goal.currentSavedMinor > MAX_AMOUNT_MINOR_UNITS ||
+    (goal.targetDate !== null &&
+      goal.targetDate !== undefined &&
+      !isValidDate(goal.targetDate)) ||
+    (goal.status !== 'active' && goal.status !== 'completed' && goal.status !== 'cancelled')
+  ) {
+    counts.skipped += 1;
+    return;
+  }
 
-    const createdAt = toEpochMs(goal.createdAt);
-    const incomingTimestamp = lastChanged(goal.updatedAt, createdAt);
-    if (createdAt <= 0 || incomingTimestamp <= 0) {
-      counts.skipped += 1;
-      return;
-    }
+  const createdAt = toEpochMs(goal.createdAt);
+  const incomingTimestamp = lastChanged(goal.updatedAt, createdAt);
+  if (createdAt <= 0 || incomingTimestamp <= 0) {
+    counts.skipped += 1;
+    return;
+  }
 
-    const local = await db.getFirstAsync<{ created_at: number; updated_at: number }>(
-      'SELECT created_at, updated_at FROM financial_goals WHERE id = ?;',
-      goal.id
-    );
-    if (local && lastChanged(local.updated_at, local.created_at) >= incomingTimestamp) {
-      counts.skipped += 1;
-      return;
-    }
-    if (await isBlockedByTombstone(storage, 'goal', goal.id, incomingTimestamp)) {
-      counts.skipped += 1;
-      return;
-    }
-    await resurrectIfNewer(storage, 'goal', goal.id, incomingTimestamp);
+  const localTs = cache.goals.get(goal.id);
+  if (localTs !== undefined && localTs >= incomingTimestamp) {
+    counts.skipped += 1;
+    return;
+  }
+  if (isBlockedByTombstone(cache, 'goal', goal.id, incomingTimestamp)) {
+    counts.skipped += 1;
+    return;
+  }
 
-    const targetDate = goal.targetDate ? goal.targetDate : null;
+  const targetDate = goal.targetDate ? goal.targetDate : null;
 
-    try {
-      if (local) {
-        await db.runAsync(
-          `UPDATE financial_goals
-           SET title = ?, target_amount_minor = ?, current_saved_minor = ?, target_date = ?, status = ?, updated_at = ?
-           WHERE id = ?;`,
-          goal.title.trim(),
-          goal.targetAmountMinor,
-          goal.currentSavedMinor,
-          targetDate,
-          goal.status,
-          incomingTimestamp,
-          goal.id
-        );
-        counts.updated += 1;
-      } else {
-        await db.runAsync(
-          `INSERT INTO financial_goals
-             (id, title, target_amount_minor, current_saved_minor, target_date, status, created_at, updated_at)
-           VALUES (?, ?, ?, ?, ?, ?, ?, ?);`,
-          goal.id,
-          goal.title.trim(),
-          goal.targetAmountMinor,
-          goal.currentSavedMinor,
-          targetDate,
-          goal.status,
-          createdAt,
-          incomingTimestamp
-        );
-        counts.inserted += 1;
-      }
-    } catch (error) {
-      if (!isConstraintError(error)) throw error;
-      counts.skipped += 1;
+  try {
+    if (localTs !== undefined) {
+      await db.runAsync(
+        `UPDATE financial_goals
+         SET title = ?, target_amount_minor = ?, current_saved_minor = ?, target_date = ?, status = ?, updated_at = ?
+         WHERE id = ?;`,
+        goal.title.trim(),
+        goal.targetAmountMinor,
+        goal.currentSavedMinor,
+        targetDate,
+        goal.status,
+        incomingTimestamp,
+        goal.id
+      );
+      counts.updated += 1;
+    } else {
+      await db.runAsync(
+        `INSERT INTO financial_goals
+           (id, title, target_amount_minor, current_saved_minor, target_date, status, created_at, updated_at)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?);`,
+        goal.id,
+        goal.title.trim(),
+        goal.targetAmountMinor,
+        goal.currentSavedMinor,
+        targetDate,
+        goal.status,
+        createdAt,
+        incomingTimestamp
+      );
+      counts.inserted += 1;
     }
-  })();
+    cache.goals.set(goal.id, incomingTimestamp);
+    await resurrectIfNewer(storage, cache, 'goal', goal.id, incomingTimestamp);
+  } catch (error) {
+    if (!isConstraintError(error)) throw error;
+    counts.skipped += 1;
+  }
 }
 
-function applyRecurring(
+async function applyRecurring(
   db: SQLiteDatabaseLike,
   storage: SyncStorage,
+  cache: SyncStateCache,
   recurring: RecurringTransaction,
   counts: SyncEntityCounts
 ): Promise<void> {
-  return (async () => {
-    if (
-      !recurring ||
-      !isPositiveInt(recurring.id) ||
-      !isPositiveInt(recurring.amountMinor) ||
-      recurring.amountMinor > MAX_AMOUNT_MINOR_UNITS ||
-      (recurring.type !== 'income' && recurring.type !== 'expense') ||
-      !isPositiveInt(recurring.categoryId) ||
-      !FREQUENCIES.includes(recurring.frequency) ||
-      !isValidDate(recurring.nextDueDate) ||
-      (recurring.description !== null &&
-        recurring.description !== undefined &&
-        typeof recurring.description !== 'string')
-    ) {
-      counts.skipped += 1;
-      return;
-    }
+  if (
+    !recurring ||
+    !isPositiveInt(recurring.id) ||
+    !isPositiveInt(recurring.amountMinor) ||
+    recurring.amountMinor > MAX_AMOUNT_MINOR_UNITS ||
+    (recurring.type !== 'income' && recurring.type !== 'expense') ||
+    !isPositiveInt(recurring.categoryId) ||
+    !FREQUENCIES.includes(recurring.frequency) ||
+    !isValidDate(recurring.nextDueDate) ||
+    (recurring.description !== null &&
+      recurring.description !== undefined &&
+      typeof recurring.description !== 'string')
+  ) {
+    counts.skipped += 1;
+    return;
+  }
 
-    const createdAt = toEpochMs(recurring.createdAt);
-    const incomingTimestamp = lastChanged(recurring.updatedAt, createdAt);
-    if (createdAt <= 0 || incomingTimestamp <= 0) {
-      counts.skipped += 1;
-      return;
-    }
+  const createdAt = toEpochMs(recurring.createdAt);
+  const incomingTimestamp = lastChanged(recurring.updatedAt, createdAt);
+  if (createdAt <= 0 || incomingTimestamp <= 0) {
+    counts.skipped += 1;
+    return;
+  }
 
-    const category = await db.getFirstAsync<{ type: TransactionType }>(
-      'SELECT type FROM categories WHERE id = ?;',
-      recurring.categoryId
-    );
-    if (!category || category.type !== recurring.type) {
-      counts.skipped += 1;
-      return;
-    }
+  const category = cache.categories.get(recurring.categoryId);
+  if (!category || category.type !== recurring.type) {
+    counts.skipped += 1;
+    return;
+  }
 
-    const local = await db.getFirstAsync<{ created_at: number; updated_at: number }>(
-      'SELECT created_at, updated_at FROM recurring_transactions WHERE id = ?;',
-      recurring.id
-    );
-    if (local && lastChanged(local.updated_at, local.created_at) >= incomingTimestamp) {
-      counts.skipped += 1;
-      return;
-    }
-    if (await isBlockedByTombstone(storage, 'recurring', recurring.id, incomingTimestamp)) {
-      counts.skipped += 1;
-      return;
-    }
-    await resurrectIfNewer(storage, 'recurring', recurring.id, incomingTimestamp);
+  const localTs = cache.recurring.get(recurring.id);
+  if (localTs !== undefined && localTs >= incomingTimestamp) {
+    counts.skipped += 1;
+    return;
+  }
+  if (isBlockedByTombstone(cache, 'recurring', recurring.id, incomingTimestamp)) {
+    counts.skipped += 1;
+    return;
+  }
 
-    const description =
-      typeof recurring.description === 'string' && recurring.description.trim().length > 0
-        ? recurring.description.trim()
-        : null;
-    const isActive = recurring.isActive !== false ? 1 : 0;
+  const description =
+    typeof recurring.description === 'string' && recurring.description.trim().length > 0
+      ? recurring.description.trim()
+      : null;
+  const isActive = recurring.isActive !== false ? 1 : 0;
 
-    try {
-      if (local) {
-        await db.runAsync(
-          `UPDATE recurring_transactions
-           SET amount_minor = ?, type = ?, category_id = ?, description = ?, frequency = ?,
-               next_due_date = ?, is_active = ?, updated_at = ?
-           WHERE id = ?;`,
-          recurring.amountMinor,
-          recurring.type,
-          recurring.categoryId,
-          description,
-          recurring.frequency,
-          recurring.nextDueDate,
-          isActive,
-          incomingTimestamp,
-          recurring.id
-        );
-        counts.updated += 1;
-      } else {
-        await db.runAsync(
-          `INSERT INTO recurring_transactions
-             (id, amount_minor, type, category_id, description, frequency, next_due_date,
-              is_active, created_at, updated_at)
-           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?);`,
-          recurring.id,
-          recurring.amountMinor,
-          recurring.type,
-          recurring.categoryId,
-          description,
-          recurring.frequency,
-          recurring.nextDueDate,
-          isActive,
-          createdAt,
-          incomingTimestamp
-        );
-        counts.inserted += 1;
-      }
-    } catch (error) {
-      if (!isConstraintError(error)) throw error;
-      counts.skipped += 1;
+  try {
+    if (localTs !== undefined) {
+      await db.runAsync(
+        `UPDATE recurring_transactions
+         SET amount_minor = ?, type = ?, category_id = ?, description = ?, frequency = ?,
+             next_due_date = ?, is_active = ?, updated_at = ?
+         WHERE id = ?;`,
+        recurring.amountMinor,
+        recurring.type,
+        recurring.categoryId,
+        description,
+        recurring.frequency,
+        recurring.nextDueDate,
+        isActive,
+        incomingTimestamp,
+        recurring.id
+      );
+      counts.updated += 1;
+    } else {
+      await db.runAsync(
+        `INSERT INTO recurring_transactions
+           (id, amount_minor, type, category_id, description, frequency, next_due_date,
+            is_active, created_at, updated_at)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?);`,
+        recurring.id,
+        recurring.amountMinor,
+        recurring.type,
+        recurring.categoryId,
+        description,
+        recurring.frequency,
+        recurring.nextDueDate,
+        isActive,
+        createdAt,
+        incomingTimestamp
+      );
+      counts.inserted += 1;
     }
-  })();
+    cache.recurring.set(recurring.id, incomingTimestamp);
+    await resurrectIfNewer(storage, cache, 'recurring', recurring.id, incomingTimestamp);
+  } catch (error) {
+    if (!isConstraintError(error)) throw error;
+    counts.skipped += 1;
+  }
 }
 
 /**
@@ -699,6 +776,14 @@ export async function applySyncDelta(
   if (!Array.isArray(delta.tombstones)) {
     throw new Error('Invalid sync delta: tombstones must be an array.');
   }
+  for (let i = 0; i < delta.tombstones.length; i++) {
+    const t = delta.tombstones[i];
+    if (!t || typeof t !== 'object' || !isTombstoneEntityType(t.entityType)) {
+      throw new Error(
+        `Invalid sync delta: tombstone at index ${i} has unknown entityType "${String((t as { entityType?: unknown } | null)?.entityType)}".`
+      );
+    }
+  }
 
   const storage = createSyncStorage(db);
   await storage.initialize();
@@ -712,7 +797,11 @@ export async function applySyncDelta(
     tombstonesApplied: 0,
   };
 
-  await withAtomicTransaction(db, async () => {
+  await withAtomicTransaction(db, async (tx) => {
+    // All statements in this task must use the transaction-scoped handles;
+    // using the outer `db` would queue behind this very transaction.
+    const txStorage = createSyncStorage(tx, { initialized: true });
+    const cache = await loadSyncStateCache(tx);
     const countsByType: Record<TombstoneEntityType, SyncEntityCounts> = {
       transaction: result.transactions,
       category: result.categories,
@@ -726,7 +815,7 @@ export async function applySyncDelta(
     for (const entityType of TOMBSTONE_DELETE_ORDER) {
       const counts = countsByType[entityType];
       const tombstones: TombstoneRecord[] = delta.tombstones.filter(
-        (t) => t && t.entityType === entityType
+        (t) => t.entityType === entityType
       );
       for (const tombstone of tombstones) {
         if (!isPositiveInt(tombstone.entityId)) {
@@ -739,7 +828,7 @@ export async function applySyncDelta(
           continue;
         }
         const before = counts.deleted;
-        await deleteEntity(db, storage, entityType, tombstone.entityId, deletedAt, counts);
+        await deleteEntity(tx, txStorage, cache, entityType, tombstone.entityId, deletedAt, counts);
         if (counts.deleted > before) {
           result.tombstonesApplied += 1;
         }
@@ -748,19 +837,19 @@ export async function applySyncDelta(
 
     // Categories before children so foreign keys resolve.
     for (const category of changes.categories) {
-      await applyCategory(db, storage, category, result.categories);
+      await applyCategory(tx, txStorage, cache, category, result.categories);
     }
     for (const goal of changes.goals) {
-      await applyGoal(db, storage, goal, result.goals);
+      await applyGoal(tx, txStorage, cache, goal, result.goals);
     }
     for (const recurring of changes.recurring) {
-      await applyRecurring(db, storage, recurring, result.recurring);
+      await applyRecurring(tx, txStorage, cache, recurring, result.recurring);
     }
     for (const transaction of changes.transactions) {
-      await applyTransaction(db, storage, transaction, result.transactions);
+      await applyTransaction(tx, txStorage, cache, transaction, result.transactions);
     }
     for (const budget of changes.budgets) {
-      await applyBudget(db, storage, budget, result.budgets);
+      await applyBudget(tx, txStorage, cache, budget, result.budgets);
     }
   });
 

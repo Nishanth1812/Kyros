@@ -1,5 +1,8 @@
 import { describe, expect, it } from 'bun:test';
-import { createFileBridge, NativeFileModule } from '../src/lib/fileBridge';
+import {
+  createFileBridge,
+  NativeFileModule,
+} from '../src/lib/fileBridge';
 
 describe('fileBridge', () => {
   it('saves file through native createDocument', async () => {
@@ -96,5 +99,20 @@ describe('fileBridge', () => {
     await expect(bridge.pickBackupFile()).rejects.toThrow(
       'Native file picker module is not available'
     );
+  });
+
+  it('accepts backups larger than 16 MB that the app can export', async () => {
+    const content = 'a'.repeat(16 * 1024 * 1024 + 1);
+    const mockModule: NativeFileModule = {
+      async createDocument() {
+        return false;
+      },
+      async openDocument() {
+        return content;
+      },
+    };
+
+    const bridge = createFileBridge(mockModule);
+    expect(await bridge.pickBackupFile()).toBe(content);
   });
 });

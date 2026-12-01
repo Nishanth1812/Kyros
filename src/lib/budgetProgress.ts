@@ -1,4 +1,5 @@
 import type { Budget, Transaction } from '../storage';
+import { checkedAdd } from './money';
 import { normalizeDateBounds } from './transactionFilters';
 
 export interface BudgetProgress {
@@ -53,15 +54,6 @@ export function getBudgetThreshold(
     percentUsed,
     overspentMinor: Math.max(0, spentMinor - budgetMinor),
   };
-}
-
-/** Add integer minor units, failing loudly rather than returning a rounded total. */
-function checkedAdd(left: number, right: number): number {
-  const sum = left + right;
-  if (!Number.isSafeInteger(sum)) {
-    throw new RangeError('Money total exceeds the safe integer range.');
-  }
-  return sum;
 }
 
 /**

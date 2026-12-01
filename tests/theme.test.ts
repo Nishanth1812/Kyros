@@ -25,6 +25,46 @@ const palettes: ReadonlyArray<readonly [string, ThemeColors]> = [
 const HEX_COLOR_RE = /^#[0-9A-Fa-f]{6}$/;
 
 describe('Dynamic theme palette', () => {
+  test('dark mode uses black OLED canvas, distinct charcoal surfaces, and readable text', () => {
+    expect(darkColors.background).toBe('#000000');
+    expect(darkColors.surface).not.toBe(darkColors.background);
+    expect(darkColors.surfaceElevated).not.toBe(darkColors.surface);
+
+    const darkSurfaces = [
+      darkColors.background,
+      darkColors.surface,
+      darkColors.surfaceElevated,
+    ];
+    for (const foreground of [darkColors.textPrimary, darkColors.textSecondary]) {
+      for (const surface of darkSurfaces) {
+        expect(contrastRatio(foreground, surface)).toBeGreaterThanOrEqual(7);
+      }
+    }
+    for (const surface of darkSurfaces) {
+      expect(contrastRatio(darkColors.border, surface)).toBeGreaterThanOrEqual(3);
+    }
+
+    for (const foreground of [
+      darkColors.primary,
+      darkColors.expense,
+      darkColors.income,
+      darkColors.warning,
+      darkColors.danger,
+      darkColors.accent,
+      darkColors.primaryDark,
+    ]) {
+      for (const surface of darkSurfaces) {
+        expect(contrastRatio(foreground, surface)).toBeGreaterThanOrEqual(4.5);
+      }
+    }
+
+    expect(contrastRatio(darkColors.onPrimary, darkColors.primary)).toBeGreaterThanOrEqual(4.5);
+    expect(contrastRatio(darkColors.income, darkColors.subtleGreen)).toBeGreaterThanOrEqual(4.5);
+    expect(contrastRatio(darkColors.expense, darkColors.subtleRed)).toBeGreaterThanOrEqual(4.5);
+    expect(contrastRatio(darkColors.warning, darkColors.subtleWarning)).toBeGreaterThanOrEqual(4.5);
+    expect(contrastRatio(darkColors.danger, darkColors.errorBackground)).toBeGreaterThanOrEqual(4.5);
+  });
+
   test('test_theme_palettes_provide_wcag_aaa_contrast_for_text', () => {
     for (const [name, palette] of palettes) {
       for (const textToken of ['textPrimary', 'textSecondary'] as const) {

@@ -159,8 +159,16 @@ export default function BudgetsScreen() {
   const [editing, setEditing] = useState<EditingScope | null>(null);
 
   const expenseCategories = useMemo(
-    () => categories.filter((category) => category.type === 'expense'),
-    [categories]
+    () =>
+      categories.filter(
+        (category) =>
+          category.type === 'expense' &&
+          // Archived categories are not offered as new limits, but a limit that
+          // already exists stays visible so it can still be edited or removed.
+          (!category.isArchived ||
+            budgets.some((budget) => budget.categoryId === category.id))
+      ),
+    [categories, budgets]
   );
   const overallBudget = budgets.find((budget) => budget.categoryId === null);
   const categoryBudgets = useMemo(() => {

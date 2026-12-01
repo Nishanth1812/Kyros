@@ -1,4 +1,5 @@
 import type { FinancialGoal, GoalProgress } from '../storage/types';
+import { todayISO } from './dates';
 
 /**
  * Calculates progress, remaining balance, completion state, and required monthly
@@ -16,7 +17,7 @@ export function calculateGoalProgress(goal: FinancialGoal, asOfDate?: string): G
   let projectedMonthlySavingsMinor: number | undefined;
 
   if (goal.targetDate && remainingMinor > 0) {
-    const today = asOfDate || new Date().toISOString().split('T')[0];
+    const today = asOfDate || todayISO();
     const todayTime = Date.parse(`${today}T00:00:00.000Z`);
     const targetTime = Date.parse(`${goal.targetDate}T00:00:00.000Z`);
 

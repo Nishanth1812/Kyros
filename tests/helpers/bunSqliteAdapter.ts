@@ -1,5 +1,6 @@
 import { Database } from 'bun:sqlite';
 import type { SQLiteDatabaseLike } from '../../src/storage/types';
+import { createSerializedDatabase } from '../../src/storage/transaction';
 
 export interface BunSqliteAdapterOptions {
   /**
@@ -19,13 +20,18 @@ export function createBunSqliteAdapter(
   options: BunSqliteAdapterOptions = {}
 ): {
   db: SQLiteDatabaseLike;
+  /** Unserialized adapter for tests that intentionally exercise the fallback path. */
+  rawDb: SQLiteDatabaseLike;
   raw: Database;
   close: () => void;
 } {
   const raw = new Database(filename, { create: true });
 
-  const db: SQLiteDatabaseLike = {
+  const rawDb: SQLiteDatabaseLike = {
     async execAsync(source: string): Promise<void> {
+      if (source === 'COMMIT;' && options.failBeforeCommit) {
+        throw options.failBeforeCommit;
+      }
       raw.exec(source);
     },
 
@@ -50,28 +56,12 @@ export function createBunSqliteAdapter(
       return row ?? null;
     },
 
-    async withTransactionAsync(task: () => Promise<void>): Promise<void> {
-      // bun:sqlite transactions are synchronous; execute task steps sequentially.
-      raw.exec('BEGIN;');
-      try {
-        await task();
-        if (options.failBeforeCommit) {
-          throw options.failBeforeCommit;
-        }
-        raw.exec('COMMIT;');
-      } catch (err) {
-        try {
-          raw.exec('ROLLBACK;');
-        } catch {
-          // ignore
-        }
-        throw err;
-      }
-    },
   };
+  const db = createSerializedDatabase(rawDb);
 
   return {
     db,
+    rawDb,
     raw,
     close: () => raw.close(),
   };

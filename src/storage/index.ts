@@ -4,6 +4,8 @@ export { createBudgetStorage } from './budgetStorage';
 export { createRecurringStorage } from './recurringStorage';
 export { createGoalStorage } from './goalStorage';
 export { createSyncStorage } from './syncStorage';
+export { withAtomicTransaction, createSerializedDatabase } from './transaction';
+export { createInitGuard } from './initGuard';
 export { generateSyncDelta, applySyncDelta } from './syncEngine';
 export { exportBackupData, restoreBackupData } from './backupStorage';
 export { validateBackupPayload } from './backupValidation';

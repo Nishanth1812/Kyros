@@ -19,7 +19,7 @@ function isInteger(value: unknown): value is number {
   return typeof value === 'number' && Number.isInteger(value);
 }
 
-function isValidCalendarDate(date: string): boolean {
+export function isValidCalendarDate(date: string): boolean {
   if (!ISO_DATE_RE.test(date)) return false;
   const [yStr, mStr, dStr] = date.split('-');
   const year = Number(yStr);

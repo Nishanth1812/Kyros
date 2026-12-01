@@ -121,6 +121,27 @@ async function budgetTableCount(db: Parameters<typeof initializeSchema>[0]) {
 }
 
 describe('schema initialization', () => {
+  test('creates all indexes with a single-statement executor and repairs existing databases', async () => {
+    const { rawDb: raw, close } = createBunSqliteAdapter(':memory:');
+    const db = {
+      execAsync: (sql: string) => raw.execAsync(sql.split(';')[0]),
+      runAsync: raw.runAsync.bind(raw),
+      getAllAsync: raw.getAllAsync.bind(raw),
+      getFirstAsync: raw.getFirstAsync.bind(raw),
+    };
+    try {
+      await initializeSchema(db);
+      await raw.execAsync('DROP INDEX IF EXISTS idx_goals_status;');
+      await initializeSchema(db);
+      const indexes = await raw.getAllAsync<{ name: string }>(
+        "SELECT name FROM sqlite_master WHERE type = 'index';"
+      );
+      const names = indexes.map((row) => row.name);
+      expect(names).toContain('idx_goals_status');
+      expect(names).toContain('idx_tombstones_deleted_at');
+      expect(names).toContain('idx_tombstones_entity');
+    } finally { close(); }
+  });
   test('initializes schema safely and sets user_version', async () => {
     const { db, close } = createBunSqliteAdapter(':memory:');
     try {

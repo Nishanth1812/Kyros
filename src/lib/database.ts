@@ -14,6 +14,7 @@ import {
   type SyncStorage,
   type TransactionStorage,
 } from '../storage';
+import { createSerializedDatabase } from '../storage/transaction';
 import type { SQLiteDatabaseLike, SQLiteValue } from '../storage/types';
 
 const DATABASE_NAME = 'kyros.sqlite';
@@ -49,15 +50,19 @@ class NativeSQLiteDatabase implements SQLiteDatabaseLike {
   }
 }
 
-let databasePromise: Promise<NativeSQLiteDatabase> | null = null;
+let databasePromise: Promise<SQLiteDatabaseLike> | null = null;
 
-/** Open the single Android database connection shared by both storages. */
-function getDatabase(): Promise<NativeSQLiteDatabase> {
+/**
+ * Open the single Android database connection shared by every storage. The
+ * serialized wrapper makes a transaction one atomic unit of work so unrelated
+ * async callers cannot enter its BEGIN/COMMIT window.
+ */
+function getDatabase(): Promise<SQLiteDatabaseLike> {
   if (!databasePromise) {
     databasePromise = (async () => {
       const native = NativeModules.KyrosSQLite as NativeSQLiteModule;
       await native.openDatabase(DATABASE_NAME);
-      return new NativeSQLiteDatabase(native);
+      return createSerializedDatabase(new NativeSQLiteDatabase(native));
     })().catch((error: unknown) => {
       databasePromise = null;
       throw error;

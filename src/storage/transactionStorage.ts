@@ -1,3 +1,4 @@
+import { createInitGuard } from './initGuard';
 import { initializeSchema } from './schema';
 import {
   NewTransactionInput,
@@ -68,25 +69,11 @@ async function assertCategoryMatches(
 
 export function createTransactionStorage(db: SQLiteDatabaseLike): TransactionStorage {
   const syncStorage = createSyncStorage(db);
-  let initialized = false;
-  let initPromise: Promise<void> | null = null;
+  const ensureInitialized = createInitGuard(() => initializeSchema(db));
 
-  async function ensureInitialized(): Promise<void> {
-    if (initialized) return;
-    if (!initPromise) {
-      initPromise = initializeSchema(db).then(() => {
-        initialized = true;
-      }).catch((error) => {
-        initPromise = null;
-        throw error;
-      });
-    }
-    await initPromise;
-  }
-
-  async function selectTransaction(id: number): Promise<Transaction | null> {
+  async function selectTransaction(id: number, connection: SQLiteDatabaseLike = db): Promise<Transaction | null> {
     if (!Number.isInteger(id) || id <= 0) return null;
-    const row = await db.getFirstAsync<TransactionRow>(
+    const row = await connection.getFirstAsync<TransactionRow>(
       `SELECT ${TRANSACTION_COLUMNS} FROM transactions WHERE id = ?;`,
       id
     );
@@ -108,32 +95,34 @@ export function createTransactionStorage(db: SQLiteDatabaseLike): TransactionSto
 
       const { type, amountMinor, date, description } = validation.value;
       const categoryId = assertValidCategoryId(input.categoryId);
-      await assertCategoryMatches(db, type, categoryId);
+      return withAtomicTransaction(db, async (tx) => {
+        await assertCategoryMatches(tx, type, categoryId);
 
-      const createdAt = Date.now();
-      const result = await db.runAsync(
-        `INSERT INTO transactions
-           (type, amount_minor, date, description, category_id, created_at, updated_at)
-         VALUES (?, ?, ?, ?, ?, ?, ?);`,
-        type,
-        amountMinor,
-        date,
-        description,
-        categoryId,
-        createdAt,
-        createdAt
-      );
+        const createdAt = Date.now();
+        const result = await tx.runAsync(
+          `INSERT INTO transactions
+             (type, amount_minor, date, description, category_id, created_at, updated_at)
+           VALUES (?, ?, ?, ?, ?, ?, ?);`,
+          type,
+          amountMinor,
+          date,
+          description,
+          categoryId,
+          createdAt,
+          createdAt
+        );
 
-      return {
-        id: result.lastInsertRowId,
-        type,
-        amountMinor,
-        date,
-        description,
-        categoryId,
-        createdAt,
-        updatedAt: createdAt,
-      };
+        return {
+          id: result.lastInsertRowId,
+          type,
+          amountMinor,
+          date,
+          description,
+          categoryId,
+          createdAt,
+          updatedAt: createdAt,
+        };
+      });
     },
 
     async updateTransaction(
@@ -149,51 +138,58 @@ export function createTransactionStorage(db: SQLiteDatabaseLike): TransactionSto
 
       const { type, amountMinor, date, description } = validation.value;
       const categoryId = assertValidCategoryId(input.categoryId);
-      await assertCategoryMatches(db, type, categoryId);
+      return withAtomicTransaction(db, async (tx) => {
+        await assertCategoryMatches(tx, type, categoryId);
 
-      const existing = await selectTransaction(id);
-      if (!existing) {
-        throw new Error(`Transaction ${id} does not exist.`);
-      }
+        const existing = await selectTransaction(id, tx);
+        if (!existing) {
+          throw new Error(`Transaction ${id} does not exist.`);
+        }
 
-      const updatedAt = Math.max(Date.now(), (existing.updatedAt ?? existing.createdAt) + 1);
-      await db.runAsync(
-        `UPDATE transactions
-         SET type = ?, amount_minor = ?, date = ?, description = ?, category_id = ?, updated_at = ?
-         WHERE id = ?;`,
-        type,
-        amountMinor,
-        date,
-        description,
-        categoryId,
-        updatedAt,
-        id
-      );
+        const updatedAt = Math.max(Date.now(), (existing.updatedAt ?? existing.createdAt) + 1);
+        await tx.runAsync(
+          `UPDATE transactions
+           SET type = ?, amount_minor = ?, date = ?, description = ?, category_id = ?, updated_at = ?
+           WHERE id = ?;`,
+          type,
+          amountMinor,
+          date,
+          description,
+          categoryId,
+          updatedAt,
+          id
+        );
 
-      // Identity and creation time are immutable; only the displayed fields
-      // (including ordering by date) change.
-      return {
-        id: existing.id,
-        type,
-        amountMinor,
-        date,
-        description,
-        categoryId,
-        createdAt: existing.createdAt,
-        updatedAt,
-      };
+        // Identity and creation time are immutable; only the displayed fields
+        // (including ordering by date) change.
+        return {
+          id: existing.id,
+          type,
+          amountMinor,
+          date,
+          description,
+          categoryId,
+          createdAt: existing.createdAt,
+          updatedAt,
+        };
+      });
     },
 
     async deleteTransaction(id: number): Promise<void> {
       await ensureInitialized();
       if (!Number.isInteger(id) || id <= 0) return;
       await syncStorage.initialize();
-      await withAtomicTransaction(db, async () => {
-        const existing = await selectTransaction(id);
+      await withAtomicTransaction(db, async (tx) => {
+        const row = await tx.getFirstAsync<TransactionRow>(
+          `SELECT ${TRANSACTION_COLUMNS} FROM transactions WHERE id = ?;`,
+          id
+        );
+        const existing = row ? rowToTransaction(row) : null;
         if (!existing) return;
         const deletedAt = Math.max(Date.now(), (existing.updatedAt ?? existing.createdAt) + 1);
-        await syncStorage.recordTombstone('transaction', id, deletedAt);
-        await db.runAsync('DELETE FROM transactions WHERE id = ?;', id);
+        const txSyncStorage = createSyncStorage(tx, { initialized: true });
+        await txSyncStorage.recordTombstone('transaction', id, deletedAt);
+        await tx.runAsync('DELETE FROM transactions WHERE id = ?;', id);
       });
     },
 

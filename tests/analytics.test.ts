@@ -14,6 +14,14 @@ describe('analytics engine', () => {
     { id: 3, type: 'income', name: 'Salary', isBuiltin: true },
   ];
 
+  it('uses elapsed days for the current month and all days for past months', () => {
+    const transactions: Transaction[] = [{ id: 1, type: 'expense', amountMinor: 3000,
+      date: '2026-11-01', description: null, createdAt: 1, categoryId: 1 }];
+    const scope = getMonthScope(new Date(2026, 10, 1));
+    expect(calculateMonthAnalytics(transactions, categories, scope, new Date(2026, 10, 10)).dailyAverageExpenseMinor).toBe(300);
+    expect(calculateMonthAnalytics(transactions, categories, scope, new Date(2026, 11, 1)).dailyAverageExpenseMinor).toBe(100);
+  });
+
   it('getMonthScope returns correct bounds and label for a given date', () => {
     const scope = getMonthScope(new Date(2026, 10, 15)); // November 2026
     expect(scope.year).toBe(2026);

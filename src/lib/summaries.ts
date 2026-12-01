@@ -1,4 +1,5 @@
 import type { Category, Transaction } from '../storage';
+import { checkedAdd } from './money';
 import { normalizeDateBounds } from './transactionFilters';
 
 export interface CategoryExpenseTotal {
@@ -16,15 +17,6 @@ export interface DashboardSummary {
   expenseByCategory: CategoryExpenseTotal[];
 }
 
-/** Add integer minor units, failing loudly rather than returning a rounded total. */
-function checkedAdd(left: number, right: number): number {
-  const sum = left + right;
-  if (!Number.isSafeInteger(sum)) {
-    throw new RangeError('Money total exceeds the safe integer range.');
-  }
-  return sum;
-}
-
 export function summarizeTransactions(
   transactions: readonly Transaction[],
   categories: readonly Category[],
@@ -37,10 +29,7 @@ export function summarizeTransactions(
   let periodIncomeMinor = 0;
   let periodExpenseMinor = 0;
   const expenseByCategory = new Map<number, number>();
-  const categoryNames = new Map<number, string>();
-  for (const category of categories) {
-    categoryNames.set(category.id, category.name);
-  }
+  const categoryNames = new Map(categories.map((category) => [category.id, category.name]));
 
   for (const transaction of transactions) {
     // Lifetime balance covers every row; signed addition keeps it a checked integer sum.

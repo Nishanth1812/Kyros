@@ -1,5 +1,5 @@
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import {
   Pressable,
   ScrollView,
@@ -18,12 +18,14 @@ import {
   shiftMonth,
   type MonthScope,
 } from '../lib/analytics';
+import { todayISO } from '../lib/dates';
 import { formatMinorUnits } from '../lib/money';
 import type { RootStackParamList } from '../navigation/types';
 import { useTransactions } from '../state/TransactionsContext';
 import { responsivePageContentStyle, responsivePageWidthStyle } from '../theme/layout';
 import { useTheme, useThemedStyles } from '../theme/ThemeContext';
 import { type ThemeColors, elevation, fontSize, radius, spacing } from '../theme/theme';
+import { touchTargetStyle } from '../theme/layout';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'Analytics'>;
 
@@ -32,13 +34,32 @@ export default function AnalyticsScreen({ navigation, route }: Props) {
   const insets = useSafeAreaInsets();
   const { colors } = useTheme();
   const { transactions, categories } = useTransactions();
-  const currentScope = getMonthScope(new Date());
+  // One stable "today" per local calendar day: the current-month scope and the
+  // elapsed-days divisor both roll over at local midnight, and the expensive
+  // derivations below only rerun when their inputs actually change.
+  const todayKey = todayISO();
+  const currentScope = useMemo(() => getMonthScope(new Date()), [todayKey]);
   const [scope, setScope] = useState<MonthScope>(
     () => route.params?.initialScope ?? currentScope
   );
 
-  const analytics = calculateMonthAnalytics(transactions, categories, scope);
-  const trends = calculateMultiMonthTrends(transactions, 6, new Date(scope.year, scope.month - 1, 1));
+  const categoryMap = useMemo(
+    () => new Map(categories.map((category) => [category.id, category])),
+    [categories]
+  );
+  const analytics = useMemo(
+    () => calculateMonthAnalytics(transactions, categories, scope, new Date(), categoryMap),
+    [transactions, categories, scope, categoryMap, todayKey]
+  );
+  const trends = useMemo(
+    () =>
+      calculateMultiMonthTrends(
+        transactions,
+        6,
+        new Date(scope.year, scope.month - 1, 1)
+      ),
+    [transactions, scope]
+  );
 
   const isCurrentMonth = scope.year === currentScope.year && scope.month === currentScope.month;
 
@@ -131,6 +152,7 @@ export default function AnalyticsScreen({ navigation, route }: Props) {
           <MonthlyTrendChart
             trends={trends}
             selectedMonth={scope.month}
+            selectedYear={scope.year}
             onSelectMonth={(point) => {
               setScope(getMonthScope(new Date(point.year, point.month - 1, 1)));
             }}
@@ -265,6 +287,7 @@ const createStyles = (colors: ThemeColors) => StyleSheet.create({
     marginTop: 2,
   },
   closeButton: {
+    ...touchTargetStyle,
     minHeight: 48,
     minWidth: 48,
     alignItems: 'center',
@@ -294,6 +317,7 @@ const createStyles = (colors: ThemeColors) => StyleSheet.create({
     ...elevation,
   },
   navButton: {
+    ...touchTargetStyle,
     minHeight: 48,
     minWidth: 48,
     alignItems: 'center',
@@ -323,14 +347,17 @@ const createStyles = (colors: ThemeColors) => StyleSheet.create({
     color: colors.text,
   },
   todayPill: {
+   ...touchTargetStyle,
+    ...touchTargetStyle,
     marginTop: 4,
     backgroundColor: colors.subtleGreen,
     paddingHorizontal: spacing.sm,
     paddingVertical: 2,
     borderRadius: radius.pill,
+    justifyContent: 'center',
   },
   todayPillText: {
-    fontSize: 10,
+    fontSize: fontSize.caption,
     fontWeight: '700',
     color: colors.primary,
   },

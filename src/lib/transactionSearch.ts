@@ -36,6 +36,8 @@ function normalizeTag(tag?: string): string | null {
   return trimmed.startsWith('#') ? trimmed : `#${trimmed}`;
 }
 
+const AMOUNT_QUERY_RE = /[0-9₹.,]/;
+
 /**
  * Filter history by the free-text query and, optionally, an exact hashtag.
  * The query matches case-insensitive substrings of the description, the
@@ -51,6 +53,7 @@ export function filterTransactionsByQueryAndTags(
   const needle = query.trim().toLowerCase();
   const tag = normalizeTag(selectedTag);
   const categoryNames = new Map(categories.map((category) => [category.id, category.name]));
+  const matchAmount = needle !== '' && AMOUNT_QUERY_RE.test(needle);
 
   return transactions.filter((transaction) => {
     if (tag !== null) {
@@ -63,13 +66,10 @@ export function filterTransactionsByQueryAndTags(
     if (needle === '') return true;
 
     const categoryName = categoryNames.get(transaction.categoryId) ?? '';
-    const searchable = [
-      transaction.description ?? '',
-      categoryName,
-      formatMinorUnits(transaction.amountMinor),
-    ]
-      .join(' ')
-      .toLowerCase();
+    const description = transaction.description ?? '';
+    const searchable = matchAmount
+      ? `${description} ${categoryName} ${formatMinorUnits(transaction.amountMinor)}`.toLowerCase()
+      : `${description} ${categoryName}`.toLowerCase();
 
     return searchable.includes(needle);
   });

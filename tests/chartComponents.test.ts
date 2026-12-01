@@ -1,6 +1,7 @@
 import { describe, expect, it, mock } from 'bun:test';
 import type { CategorySpendingBreakdown, MonthlyTrendDataPoint } from '../src/lib/analytics';
 import { formatMinorUnits } from '../src/lib/money';
+import { contrastRatio, darkColors, lightColors } from '../src/theme/theme';
 
 // The custom charts are React Native components, whose package entry point Bun
 // cannot parse. Stub only the UI layer so the pure presentation helpers that
@@ -122,5 +123,21 @@ describe('Chart Components Data & Calculations', () => {
       'Spending distribution across 2 categories. Exact amounts are listed below.'
     );
     expect(formatMinorUnits(450000 + 300000)).toBe('₹7,500.00');
+  });
+
+  it('derives theme-aware breakdown palettes with strong surface contrast', () => {
+    const lightPalette = categoryChart.getBreakdownPalette(lightColors, false);
+    const darkPalette = categoryChart.getBreakdownPalette(darkColors, true);
+
+    expect(lightPalette.length).toBeGreaterThanOrEqual(8);
+    expect(darkPalette.length).toBeGreaterThanOrEqual(8);
+    expect(darkPalette).not.toEqual(lightPalette);
+
+    for (const color of lightPalette) {
+      expect(contrastRatio(color, lightColors.surface)).toBeGreaterThanOrEqual(3);
+    }
+    for (const color of darkPalette) {
+      expect(contrastRatio(color, darkColors.surface)).toBeGreaterThanOrEqual(4.5);
+    }
   });
 });

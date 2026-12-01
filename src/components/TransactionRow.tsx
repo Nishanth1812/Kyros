@@ -1,3 +1,4 @@
+import { memo } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { formatDisplayDate } from '../lib/dates';
@@ -6,7 +7,7 @@ import type { Transaction } from '../storage';
 import { useTheme, useThemedStyles } from '../theme/ThemeContext';
 import { type ThemeColors, elevation, fontSize, radius, spacing } from '../theme/theme';
 
-export default function TransactionRow({
+const TransactionRow = memo(function TransactionRow({
   transaction,
   onEdit,
   onDelete,
@@ -77,7 +78,9 @@ export default function TransactionRow({
       </View>
     </View>
   );
-}
+});
+
+export default TransactionRow;
 
 const createStyles = (colors: ThemeColors) => StyleSheet.create({
   card: {

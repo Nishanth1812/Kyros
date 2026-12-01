@@ -1,4 +1,6 @@
+import { createInitGuard } from './initGuard';
 import { initializeSchema } from './schema';
+import { withAtomicTransaction } from './transaction';
 import type { SQLiteDatabaseLike } from './types';
 
 export interface SettingsStorage {
@@ -19,23 +21,7 @@ interface SettingRow {
  * already migrated to v4 before settings existed.
  */
 export function createSettingsStorage(db: SQLiteDatabaseLike): SettingsStorage {
-  let initialized = false;
-  let initPromise: Promise<void> | null = null;
-
-  async function ensureInitialized(): Promise<void> {
-    if (initialized) return;
-    if (!initPromise) {
-      initPromise = initializeSchema(db)
-        .then(() => {
-          initialized = true;
-        })
-        .catch((error) => {
-          initPromise = null;
-          throw error;
-        });
-    }
-    await initPromise;
-  }
+  const ensureInitialized = createInitGuard(() => initializeSchema(db));
 
   return {
     async initialize(): Promise<void> {
@@ -54,24 +40,28 @@ export function createSettingsStorage(db: SQLiteDatabaseLike): SettingsStorage {
     async setSetting(key: string, value: string): Promise<void> {
       await ensureInitialized();
       // Select-then-write avoids UPSERT syntax, which Android 7's bundled
-      // SQLite does not support. The primary key still guarantees one row.
-      const existing = await db.getFirstAsync<{ key: string }>(
-        'SELECT key FROM app_settings WHERE key = ?;',
-        key
-      );
-      if (existing) {
-        await db.runAsync(
-          'UPDATE app_settings SET value = ? WHERE key = ?;',
-          value,
+      // SQLite does not support. The check and the write must share a
+      // transaction so two concurrent first-time writes cannot both try to
+      // insert the same primary key.
+      await withAtomicTransaction(db, async (tx) => {
+        const existing = await tx.getFirstAsync<{ key: string }>(
+          'SELECT key FROM app_settings WHERE key = ?;',
           key
         );
-        return;
-      }
-      await db.runAsync(
-        'INSERT INTO app_settings (key, value) VALUES (?, ?);',
-        key,
-        value
-      );
+        if (existing) {
+          await tx.runAsync(
+            'UPDATE app_settings SET value = ? WHERE key = ?;',
+            value,
+            key
+          );
+          return;
+        }
+        await tx.runAsync(
+          'INSERT INTO app_settings (key, value) VALUES (?, ?);',
+          key,
+          value
+        );
+      });
     },
   };
 }

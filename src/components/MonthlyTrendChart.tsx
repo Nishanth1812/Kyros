@@ -9,6 +9,7 @@ export interface MonthlyTrendChartProps {
   trends: MonthlyTrendDataPoint[];
   onSelectMonth?: (point: MonthlyTrendDataPoint) => void;
   selectedMonth?: number; // 1-12
+  selectedYear?: number;
 }
 
 const BAR_MAX_HEIGHT = 100;
@@ -68,6 +69,7 @@ export default function MonthlyTrendChart({
   trends,
   onSelectMonth,
   selectedMonth,
+  selectedYear,
 }: MonthlyTrendChartProps) {
   const styles = useThemedStyles(createStyles);
   const { colors } = useTheme();
@@ -119,7 +121,7 @@ export default function MonthlyTrendChart({
       {/* Chart Canvas */}
       <View style={styles.chartCanvas}>
         {trends.map((point) => {
-          const isSelected = selectedMonth === point.month;
+          const isSelected = selectedMonth === point.month && selectedYear === point.year;
           const incomeHeight = getBarHeight(point.incomeMinor, scale);
           const expenseHeight = getBarHeight(point.expenseMinor, scale);
 

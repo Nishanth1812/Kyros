@@ -1,10 +1,14 @@
 import type { Category, Transaction } from '../storage';
 
+const FORMULA_PREFIX_RE = /^[=+\-@\t\r]/;
+
 function escapeCsvField(value: string | null | undefined): string {
   if (value === null || value === undefined) {
     return '';
   }
-  const str = String(value);
+  const raw = String(value);
+  // Prefix formula-triggering characters with a single quote to prevent spreadsheet execution.
+  const str = FORMULA_PREFIX_RE.test(raw) ? `'${raw}` : raw;
   if (str.includes(',') || str.includes('"') || str.includes('\n') || str.includes('\r')) {
     return `"${str.replace(/"/g, '""')}"`;
   }

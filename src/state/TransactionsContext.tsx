@@ -8,6 +8,7 @@ import {
   useState,
   type ReactNode,
 } from 'react';
+import { AppState } from 'react-native';
 
 import {
   getBudgetStorage,
@@ -17,6 +18,7 @@ import {
   getRecurringStorage,
   getTransactionStorage,
 } from '../lib/database';
+import { msUntilNextLocalMidnight, todayISO } from '../lib/dates';
 import { findDueRecurringTransactions } from '../lib/recurringEngine';
 import {
   exportBackupData,
@@ -76,6 +78,11 @@ interface TransactionsContextValue {
 }
 
 const TransactionsContext = createContext<TransactionsContextValue | null>(null);
+const RecurringSliceContext = createContext<{
+  recurring: RecurringTransaction[];
+  dueRecurring: RecurringTransaction[];
+  applyAllDueRecurring: () => Promise<number>;
+} | null>(null);
 
 function toMessage(error: unknown): string {
   return error instanceof Error && error.message
@@ -92,6 +99,7 @@ export function TransactionsProvider({ children }: { children: ReactNode }) {
   const [status, setStatus] = useState<LoadStatus>('loading');
   const [error, setError] = useState<string | null>(null);
   const hasLoaded = useRef(false);
+  const applyingDueRef = useRef<Promise<number> | null>(null);
 
   const load = useCallback(async (silent = false) => {
     if (!silent || !hasLoaded.current) setStatus('loading');
@@ -125,12 +133,62 @@ export function TransactionsProvider({ children }: { children: ReactNode }) {
     }
   }, []);
 
+  const reloadTransactions = useCallback(async () => {
+    const storage = await getTransactionStorage();
+    setTransactions(await storage.listTransactions());
+  }, []);
+
+  const reloadCategories = useCallback(async () => {
+    const storage = await getCategoryStorage();
+    setCategories(await storage.listCategories(undefined, true));
+  }, []);
+
+  const reloadBudgets = useCallback(async () => {
+    const storage = await getBudgetStorage();
+    setBudgets(await storage.listBudgets());
+  }, []);
+
+  const reloadRecurring = useCallback(async () => {
+    const storage = await getRecurringStorage();
+    setRecurring(await storage.listRecurring());
+  }, []);
+
+  const reloadGoals = useCallback(async () => {
+    const storage = await getGoalStorage();
+    setGoals(await storage.listGoals());
+  }, []);
+
   const activeCategories = useMemo(
     () => categories.filter((c) => !c.isArchived),
     [categories]
   );
 
-  const todayStr = useMemo(() => new Date().toISOString().split('T')[0], []);
+  // Local calendar date for due-recurring checks. It rolls over at local
+  // midnight instead of staying frozen on the day the provider mounted.
+  const [todayStr, setTodayStr] = useState(todayISO);
+
+  useEffect(() => {
+    let timer: ReturnType<typeof setTimeout>;
+    const scheduleRollover = () => {
+      clearTimeout(timer);
+      timer = setTimeout(() => {
+        setTodayStr(todayISO());
+        scheduleRollover();
+      }, msUntilNextLocalMidnight());
+    };
+    scheduleRollover();
+    const subscription = AppState.addEventListener('change', (state) => {
+      if (state === 'active') {
+        setTodayStr(todayISO());
+        scheduleRollover();
+      }
+    });
+    return () => {
+      clearTimeout(timer);
+      subscription.remove();
+    };
+  }, []);
+
   const dueRecurring = useMemo(
     () => findDueRecurringTransactions(recurring, todayStr),
     [recurring, todayStr]
@@ -149,10 +207,10 @@ export function TransactionsProvider({ children }: { children: ReactNode }) {
       const storage = await getTransactionStorage();
       const created = await storage.addTransaction(input);
       hasLoaded.current = true;
-      await load(true);
+      await reloadTransactions();
       return created;
     },
-    [load]
+    [reloadTransactions]
   );
 
   const updateTransaction = useCallback(
@@ -160,10 +218,10 @@ export function TransactionsProvider({ children }: { children: ReactNode }) {
       const storage = await getTransactionStorage();
       const updated = await storage.updateTransaction(id, input);
       hasLoaded.current = true;
-      await load(true);
+      await reloadTransactions();
       return updated;
     },
-    [load]
+    [reloadTransactions]
   );
 
   const deleteTransaction = useCallback(
@@ -171,9 +229,9 @@ export function TransactionsProvider({ children }: { children: ReactNode }) {
       const storage = await getTransactionStorage();
       await storage.deleteTransaction(id);
       hasLoaded.current = true;
-      await load(true);
+      await reloadTransactions();
     },
-    [load]
+    [reloadTransactions]
   );
 
   const addCategory = useCallback(
@@ -181,10 +239,10 @@ export function TransactionsProvider({ children }: { children: ReactNode }) {
       const storage = await getCategoryStorage();
       const created = await storage.createCategory(input);
       hasLoaded.current = true;
-      await load(true);
+      await reloadCategories();
       return created;
     },
-    [load]
+    [reloadCategories]
   );
 
   const renameCategory = useCallback(
@@ -192,10 +250,10 @@ export function TransactionsProvider({ children }: { children: ReactNode }) {
       const storage = await getCategoryStorage();
       const updated = await storage.renameCategory(id, newName);
       hasLoaded.current = true;
-      await load(true);
+      await reloadCategories();
       return updated;
     },
-    [load]
+    [reloadCategories]
   );
 
   const archiveCategory = useCallback(
@@ -203,10 +261,10 @@ export function TransactionsProvider({ children }: { children: ReactNode }) {
       const storage = await getCategoryStorage();
       const updated = await storage.archiveCategory(id, isArchived);
       hasLoaded.current = true;
-      await load(true);
+      await reloadCategories();
       return updated;
     },
-    [load]
+    [reloadCategories]
   );
 
   const deleteCategory = useCallback(
@@ -214,10 +272,15 @@ export function TransactionsProvider({ children }: { children: ReactNode }) {
       const storage = await getCategoryStorage();
       const result = await storage.deleteCategoryWithReassignment(idToDelete, targetCategoryId);
       hasLoaded.current = true;
-      await load(true);
+      await Promise.all([
+        reloadCategories(),
+        reloadTransactions(),
+        reloadRecurring(),
+        reloadBudgets(),
+      ]);
       return result;
     },
-    [load]
+    [reloadCategories, reloadTransactions, reloadRecurring, reloadBudgets]
   );
 
   const addRecurring = useCallback(
@@ -225,10 +288,10 @@ export function TransactionsProvider({ children }: { children: ReactNode }) {
       const storage = await getRecurringStorage();
       const created = await storage.addRecurring(input);
       hasLoaded.current = true;
-      await load(true);
+      await reloadRecurring();
       return created;
     },
-    [load]
+    [reloadRecurring]
   );
 
   const updateRecurring = useCallback(
@@ -236,10 +299,10 @@ export function TransactionsProvider({ children }: { children: ReactNode }) {
       const storage = await getRecurringStorage();
       const updated = await storage.updateRecurring(id, input);
       hasLoaded.current = true;
-      await load(true);
+      await reloadRecurring();
       return updated;
     },
-    [load]
+    [reloadRecurring]
   );
 
   const deleteRecurring = useCallback(
@@ -247,9 +310,9 @@ export function TransactionsProvider({ children }: { children: ReactNode }) {
       const storage = await getRecurringStorage();
       await storage.deleteRecurring(id);
       hasLoaded.current = true;
-      await load(true);
+      await reloadRecurring();
     },
-    [load]
+    [reloadRecurring]
   );
 
   const toggleRecurringActive = useCallback(
@@ -257,10 +320,10 @@ export function TransactionsProvider({ children }: { children: ReactNode }) {
       const storage = await getRecurringStorage();
       const updated = await storage.toggleRecurringActive(id, isActive);
       hasLoaded.current = true;
-      await load(true);
+      await reloadRecurring();
       return updated;
     },
-    [load]
+    [reloadRecurring]
   );
 
   const applyRecurring = useCallback(
@@ -268,33 +331,48 @@ export function TransactionsProvider({ children }: { children: ReactNode }) {
       const storage = await getRecurringStorage();
       const result = await storage.applyRecurring(id, asOfDate);
       hasLoaded.current = true;
-      await load(true);
+      await Promise.all([reloadRecurring(), reloadTransactions()]);
       return result;
     },
-    [load]
+    [reloadRecurring, reloadTransactions]
   );
 
   const applyAllDueRecurring = useCallback(async () => {
-    const storage = await getRecurringStorage();
-    let appliedCount = 0;
-    for (const item of dueRecurring) {
-      await storage.applyRecurring(item.id, item.nextDueDate);
-      appliedCount++;
+    if (applyingDueRef.current) {
+      return applyingDueRef.current;
     }
-    hasLoaded.current = true;
-    await load(true);
-    return appliedCount;
-  }, [dueRecurring, load]);
+
+    const task = (async () => {
+      const storage = await getRecurringStorage();
+      // Read the latest persisted schedules instead of a render-time closure
+      // so concurrently applied/paused/edited schedules cannot be applied twice.
+      const latestRecurring = await storage.listRecurring();
+      const due = findDueRecurringTransactions(latestRecurring, todayISO());
+      let appliedCount = 0;
+      for (const item of due) {
+        await storage.applyRecurring(item.id, item.nextDueDate);
+        appliedCount++;
+      }
+      hasLoaded.current = true;
+      await Promise.all([reloadRecurring(), reloadTransactions()]);
+      return appliedCount;
+    })().finally(() => {
+      applyingDueRef.current = null;
+    });
+
+    applyingDueRef.current = task;
+    return task;
+  }, [reloadRecurring, reloadTransactions]);
 
   const addGoal = useCallback(
     async (input: NewGoalInput) => {
       const storage = await getGoalStorage();
       const created = await storage.addGoal(input);
       hasLoaded.current = true;
-      await load(true);
+      await reloadGoals();
       return created;
     },
-    [load]
+    [reloadGoals]
   );
 
   const updateGoal = useCallback(
@@ -302,10 +380,10 @@ export function TransactionsProvider({ children }: { children: ReactNode }) {
       const storage = await getGoalStorage();
       const updated = await storage.updateGoal(id, input);
       hasLoaded.current = true;
-      await load(true);
+      await reloadGoals();
       return updated;
     },
-    [load]
+    [reloadGoals]
   );
 
   const deleteGoal = useCallback(
@@ -313,9 +391,9 @@ export function TransactionsProvider({ children }: { children: ReactNode }) {
       const storage = await getGoalStorage();
       await storage.deleteGoal(id);
       hasLoaded.current = true;
-      await load(true);
+      await reloadGoals();
     },
-    [load]
+    [reloadGoals]
   );
 
   const contributeToGoal = useCallback(
@@ -323,10 +401,10 @@ export function TransactionsProvider({ children }: { children: ReactNode }) {
       const storage = await getGoalStorage();
       const updated = await storage.contributeToGoal(id, deltaMinor);
       hasLoaded.current = true;
-      await load(true);
+      await reloadGoals();
       return updated;
     },
-    [load]
+    [reloadGoals]
   );
 
   const saveBudget = useCallback(
@@ -336,10 +414,10 @@ export function TransactionsProvider({ children }: { children: ReactNode }) {
       hasLoaded.current = true;
       // Persist first. A failed refresh is a separate failure reported through
       // the context's error state; it must not look like a failed save.
-      await load(true);
+      await reloadBudgets();
       return saved;
     },
-    [load]
+    [reloadBudgets]
   );
 
   const deleteBudget = useCallback(
@@ -347,9 +425,9 @@ export function TransactionsProvider({ children }: { children: ReactNode }) {
       const storage = await getBudgetStorage();
       await storage.deleteBudget(id);
       hasLoaded.current = true;
-      await load(true);
+      await reloadBudgets();
     },
-    [load]
+    [reloadBudgets]
   );
 
   const exportBackup = useCallback(async () => {
@@ -366,6 +444,11 @@ export function TransactionsProvider({ children }: { children: ReactNode }) {
       return result;
     },
     [load]
+  );
+
+  const recurringSlice = useMemo(
+    () => ({ recurring, dueRecurring, applyAllDueRecurring }),
+    [recurring, dueRecurring, applyAllDueRecurring]
   );
 
   const value = useMemo<TransactionsContextValue>(
@@ -439,9 +522,19 @@ export function TransactionsProvider({ children }: { children: ReactNode }) {
 
   return (
     <TransactionsContext.Provider value={value}>
-      {children}
+      <RecurringSliceContext.Provider value={recurringSlice}>
+        {children}
+      </RecurringSliceContext.Provider>
     </TransactionsContext.Provider>
   );
+}
+
+export function useRecurringSummary() {
+  const context = useContext(RecurringSliceContext);
+  if (!context) {
+    throw new Error('useRecurringSummary must be used inside a TransactionsProvider.');
+  }
+  return context;
 }
 
 export function useTransactions(): TransactionsContextValue {

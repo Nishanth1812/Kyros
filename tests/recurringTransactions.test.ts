@@ -3,7 +3,7 @@ import { createBunSqliteAdapter } from './helpers/bunSqliteAdapter';
 import { initializeSchema } from '../src/storage/schema';
 import { createRecurringStorage } from '../src/storage/recurringStorage';
 import { calculateNextDueDate, findDueRecurringTransactions } from '../src/lib/recurringEngine';
-import type { RecurringTransaction } from '../src/storage/types';
+import type { RecurringTransaction, SQLiteDatabaseLike } from '../src/storage/types';
 
 describe('Recurring Transactions Engine and Storage', () => {
   describe('recurringEngine date arithmetic', () => {
@@ -92,6 +92,17 @@ describe('Recurring Transactions Engine and Storage', () => {
   });
 
   describe('recurringStorage CRUD and application', () => {
+    test('rejects impossible recurring dates on create and update', async () => {
+      const { db, close } = createBunSqliteAdapter(':memory:');
+      const storage = createRecurringStorage(db);
+      const input = { amountMinor: 100, type: 'expense' as const, categoryId: 1, frequency: 'monthly' as const, nextDueDate: '2026-02-30' };
+      try {
+        await expect(storage.addRecurring(input)).rejects.toThrow();
+        const item = await storage.addRecurring({ ...input, nextDueDate: '2028-02-29' });
+        await expect(storage.updateRecurring(item.id, { nextDueDate: '2026-02-29' })).rejects.toThrow();
+        expect((await storage.listRecurring())[0].nextDueDate).toBe('2028-02-29');
+      } finally { close(); }
+    });
     test('test_recurring_storage_crud_persists_and_updates_timestamps', async () => {
       const { db, close } = createBunSqliteAdapter(':memory:');
       const storage = createRecurringStorage(db);
@@ -189,6 +200,124 @@ describe('Recurring Transactions Engine and Storage', () => {
         expect(txs).toHaveLength(1);
         expect(txs[0].amount_minor).toBe(750000);
         expect(txs[0].date).toBe('2026-03-01');
+      } finally {
+        close();
+      }
+    });
+  });
+
+  describe('deleteRecurring deletion markers', () => {
+    test('deleting an unknown recurring id does not create a tombstone', async () => {
+      const { db, close } = createBunSqliteAdapter(':memory:');
+      const storage = createRecurringStorage(db);
+      try {
+        await storage.initialize();
+
+        await storage.deleteRecurring(999);
+
+        expect(await storage.listRecurring()).toHaveLength(0);
+        const tombstones = await db.getAllAsync(
+          "SELECT entity_id FROM deleted_tombstones WHERE entity_type = 'recurring';"
+        );
+        expect(tombstones).toHaveLength(0);
+      } finally {
+        close();
+      }
+    });
+
+    test('invalid recurring ids are rejected without creating tombstones', async () => {
+      const { db, close } = createBunSqliteAdapter(':memory:');
+      const storage = createRecurringStorage(db);
+      try {
+        await storage.initialize();
+
+        for (const id of [0, -1, 1.5, Number.NaN, Number.MAX_SAFE_INTEGER + 1]) {
+          await expect(storage.deleteRecurring(id)).rejects.toThrow(/positive safe integer/i);
+        }
+
+        const tombstones = await db.getAllAsync(
+          "SELECT entity_id FROM deleted_tombstones WHERE entity_type = 'recurring';"
+        );
+        expect(tombstones).toHaveLength(0);
+      } finally {
+        close();
+      }
+    });
+
+    test('a real delete writes one marker and rolls back both writes when the commit fails', async () => {
+      const options: { failBeforeCommit?: Error } = {};
+      const { db, close } = createBunSqliteAdapter(':memory:', options);
+      const storage = createRecurringStorage(db);
+      try {
+        await storage.initialize();
+        const created = await storage.addRecurring({
+          amountMinor: 120000,
+          type: 'expense',
+          categoryId: 1,
+          frequency: 'monthly',
+          nextDueDate: '2026-04-05',
+        });
+
+        options.failBeforeCommit = new Error('commit failed');
+        await expect(storage.deleteRecurring(created.id)).rejects.toThrow('commit failed');
+        options.failBeforeCommit = undefined;
+
+        expect((await storage.listRecurring()).map((r) => r.id)).toEqual([created.id]);
+        expect(
+          await db.getAllAsync("SELECT entity_id FROM deleted_tombstones WHERE entity_type = 'recurring';")
+        ).toHaveLength(0);
+
+        // A clean retry removes the row and records exactly one marker newer than updated_at.
+        const futureUpdatedAt = Date.now() + 60_000;
+        await db.runAsync(
+          'UPDATE recurring_transactions SET updated_at = ? WHERE id = ?;',
+          futureUpdatedAt,
+          created.id
+        );
+        await storage.deleteRecurring(created.id);
+        expect(await storage.listRecurring()).toHaveLength(0);
+        const markers = await db.getAllAsync<{ entity_id: number; deleted_at: number }>(
+          "SELECT entity_id, deleted_at FROM deleted_tombstones WHERE entity_type = 'recurring';"
+        );
+        expect(markers).toHaveLength(1);
+        expect(markers[0].entity_id).toBe(created.id);
+        expect(markers[0].deleted_at).toBeGreaterThan(futureUpdatedAt);
+      } finally {
+        close();
+      }
+    });
+
+    test('the BEGIN/COMMIT fallback rolls back the deletion when the marker write fails', async () => {
+      const { db: full, rawDb, close } = createBunSqliteAdapter(':memory:');
+      // Omitting withTransactionAsync forces the manual BEGIN/COMMIT path.
+      const db: SQLiteDatabaseLike = {
+        execAsync: (sql) => rawDb.execAsync(sql),
+        runAsync: (sql, ...params) => {
+          if (sql.includes('INSERT INTO deleted_tombstones')) {
+            throw new Error('marker write failed');
+          }
+          return rawDb.runAsync(sql, ...params);
+        },
+        getAllAsync: (sql, ...params) => rawDb.getAllAsync(sql, ...params),
+        getFirstAsync: (sql, ...params) => rawDb.getFirstAsync(sql, ...params),
+      };
+      const storage = createRecurringStorage(db);
+      try {
+        await storage.initialize();
+        const created = await storage.addRecurring({
+          amountMinor: 120000,
+          type: 'expense',
+          categoryId: 1,
+          frequency: 'monthly',
+          nextDueDate: '2026-04-05',
+        });
+
+        await expect(storage.deleteRecurring(created.id)).rejects.toThrow('marker write failed');
+
+        expect((await storage.listRecurring()).map((r) => r.id)).toEqual([created.id]);
+        expect(
+          await full.getAllAsync("SELECT entity_id FROM deleted_tombstones WHERE entity_type = 'recurring';")
+        ).toHaveLength(0);
       } finally {
         close();
       }

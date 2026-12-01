@@ -1,3 +1,4 @@
+import { withAtomicTransaction } from './transaction';
 import { SQLiteDatabaseLike, TransactionType } from './types';
 
 export const SCHEMA_VERSION = 4;
@@ -147,49 +148,50 @@ CREATE TABLE IF NOT EXISTS app_settings (
 );
 `;
 
-export const CREATE_V4_INDEXES_SQL = `
-CREATE INDEX IF NOT EXISTS idx_categories_type_archived ON categories(type, is_archived);
-CREATE INDEX IF NOT EXISTS idx_transactions_updated_at ON transactions(updated_at);
-CREATE INDEX IF NOT EXISTS idx_recurring_due_active ON recurring_transactions(is_active, next_due_date);
-CREATE INDEX IF NOT EXISTS idx_goals_status ON financial_goals(status);
-CREATE INDEX IF NOT EXISTS idx_tombstones_deleted_at ON deleted_tombstones(deleted_at);
-`;
+const V4_INDEXES_SQL = [
+  'CREATE INDEX IF NOT EXISTS idx_categories_type_archived ON categories(type, is_archived);',
+  'CREATE INDEX IF NOT EXISTS idx_transactions_updated_at ON transactions(updated_at);',
+  'CREATE INDEX IF NOT EXISTS idx_recurring_due_active ON recurring_transactions(is_active, next_due_date);',
+  'CREATE INDEX IF NOT EXISTS idx_goals_status ON financial_goals(status);',
+  'CREATE INDEX IF NOT EXISTS idx_tombstones_deleted_at ON deleted_tombstones(deleted_at);',
+  'CREATE INDEX IF NOT EXISTS idx_tombstones_entity ON deleted_tombstones(entity_type, entity_id);',
+];
 
 /**
  * Seed built-in categories without duplicating ones that are already present.
  */
 async function seedBuiltinCategories(db: SQLiteDatabaseLike): Promise<void> {
+  if (BUILTIN_CATEGORIES.length === 0) return;
   const catCols = await db.getAllAsync<{ name: string }>('PRAGMA table_info(categories);');
   const hasV4Cols = catCols.some((c) => c.name === 'is_archived');
   const now = Date.now();
-
+  const unionSelects = BUILTIN_CATEGORIES.map(() => 'SELECT ? AS type, ? AS name').join(' UNION ALL ');
+  const seedParams: string[] = [];
   for (const { type, name } of BUILTIN_CATEGORIES) {
-    if (hasV4Cols) {
-      await db.runAsync(
-        `INSERT INTO categories (type, name, is_builtin, is_archived, updated_at)
-         SELECT ?, ?, 1, 0, ?
-         WHERE NOT EXISTS (
-           SELECT 1 FROM categories WHERE type = ? AND name = ?
-         );`,
-        type,
-        name,
-        now,
-        type,
-        name
-      );
-    } else {
-      await db.runAsync(
-        `INSERT INTO categories (type, name, is_builtin)
-         SELECT ?, ?, 1
-         WHERE NOT EXISTS (
-           SELECT 1 FROM categories WHERE type = ? AND name = ?
-         );`,
-        type,
-        name,
-        type,
-        name
-      );
-    }
+    seedParams.push(type, name);
+  }
+
+  if (hasV4Cols) {
+    await db.runAsync(
+      `INSERT INTO categories (type, name, is_builtin, is_archived, updated_at)
+       SELECT seed.type, seed.name, 1, 0, ?
+       FROM (${unionSelects}) AS seed
+       WHERE NOT EXISTS (
+         SELECT 1 FROM categories c WHERE c.type = seed.type AND c.name = seed.name
+       );`,
+      now,
+      ...seedParams
+    );
+  } else {
+    await db.runAsync(
+      `INSERT INTO categories (type, name, is_builtin)
+       SELECT seed.type, seed.name, 1
+       FROM (${unionSelects}) AS seed
+       WHERE NOT EXISTS (
+         SELECT 1 FROM categories c WHERE c.type = seed.type AND c.name = seed.name
+       );`,
+      ...seedParams
+    );
   }
 }
 
@@ -256,7 +258,6 @@ async function migrateV3ToV4(db: SQLiteDatabaseLike): Promise<void> {
   await db.execAsync(CREATE_RECURRING_TRANSACTIONS_TABLE_SQL);
   await db.execAsync(CREATE_FINANCIAL_GOALS_TABLE_SQL);
   await db.execAsync(CREATE_DELETED_TOMBSTONES_TABLE_SQL);
-  await db.execAsync(CREATE_V4_INDEXES_SQL);
 
   await db.execAsync('PRAGMA user_version = 4;');
 }
@@ -268,8 +269,8 @@ async function migrateV3ToV4(db: SQLiteDatabaseLike): Promise<void> {
 export async function initializeSchema(db: SQLiteDatabaseLike): Promise<void> {
   await db.execAsync('PRAGMA foreign_keys = ON;');
 
-  const migrate = async () => {
-    const row = await db.getFirstAsync<{ user_version: number }>(
+  const migrate = async (tx: SQLiteDatabaseLike) => {
+    const row = await tx.getFirstAsync<{ user_version: number }>(
       'PRAGMA user_version;'
     );
     const currentVersion = row?.user_version ?? 0;
@@ -282,46 +283,31 @@ export async function initializeSchema(db: SQLiteDatabaseLike): Promise<void> {
 
     if (currentVersion < 1) {
       // Fresh install: create the latest schema directly.
-      await db.execAsync(CREATE_CATEGORIES_TABLE_SQL);
-      await seedBuiltinCategories(db);
-      await db.execAsync(CREATE_TRANSACTIONS_TABLE_SQL);
-      await db.execAsync(CREATE_TRANSACTIONS_DATE_INDEX_SQL);
-      await db.execAsync(CREATE_BUDGETS_TABLE_SQL);
-      await db.execAsync(CREATE_BUDGETS_SCOPE_INDEX_SQL);
-      await db.execAsync(CREATE_RECURRING_TRANSACTIONS_TABLE_SQL);
-      await db.execAsync(CREATE_FINANCIAL_GOALS_TABLE_SQL);
-      await db.execAsync(CREATE_DELETED_TOMBSTONES_TABLE_SQL);
-      await db.execAsync(CREATE_V4_INDEXES_SQL);
-      await db.execAsync(`PRAGMA user_version = ${SCHEMA_VERSION};`);
+      await tx.execAsync(CREATE_CATEGORIES_TABLE_SQL);
+      await seedBuiltinCategories(tx);
+      await tx.execAsync(CREATE_TRANSACTIONS_TABLE_SQL);
+      await tx.execAsync(CREATE_TRANSACTIONS_DATE_INDEX_SQL);
+      await tx.execAsync(CREATE_BUDGETS_TABLE_SQL);
+      await tx.execAsync(CREATE_BUDGETS_SCOPE_INDEX_SQL);
+      await tx.execAsync(CREATE_RECURRING_TRANSACTIONS_TABLE_SQL);
+      await tx.execAsync(CREATE_FINANCIAL_GOALS_TABLE_SQL);
+      await tx.execAsync(CREATE_DELETED_TOMBSTONES_TABLE_SQL);
+      await tx.execAsync(`PRAGMA user_version = ${SCHEMA_VERSION};`);
     } else {
       if (currentVersion < 2) {
-        await migrateV1ToV2(db);
+        await migrateV1ToV2(tx);
       }
       if (currentVersion < 3) {
-        await migrateV2ToV3(db);
+        await migrateV2ToV3(tx);
       }
       if (currentVersion < 4) {
-        await migrateV3ToV4(db);
+        await migrateV3ToV4(tx);
       }
     }
+    for (const statement of V4_INDEXES_SQL) await tx.execAsync(statement);
   };
 
-  if (typeof db.withTransactionAsync === 'function') {
-    await db.withTransactionAsync(migrate);
-  } else {
-    await db.execAsync('BEGIN;');
-    try {
-      await migrate();
-      await db.execAsync('COMMIT;');
-    } catch (err) {
-      try {
-        await db.execAsync('ROLLBACK;');
-      } catch {
-        // ignore rollback errors
-      }
-      throw err;
-    }
-  }
+  await withAtomicTransaction(db, (tx) => migrate(tx));
 
   // Unversioned, additive table: ensure it exists on every initialize, including
   // databases that reached v4 before settings storage was introduced.

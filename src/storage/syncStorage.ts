@@ -1,3 +1,4 @@
+import { createInitGuard } from './initGuard';
 import { initializeSchema } from './schema';
 import {
   BudgetRecord,
@@ -21,37 +22,7 @@ const TOMBSTONE_ENTITY_TYPES: ReadonlyArray<TombstoneEntityType> = [
   'goal',
 ];
 
-/**
- * Run `task` inside a single SQLite transaction so a failure leaves no partial
- * writes. Mirrors the fallback used by the other storages for the native
- * module, which does not expose `withTransactionAsync`.
- */
-export async function withAtomicTransaction<T>(
-  db: SQLiteDatabaseLike,
-  task: () => Promise<T>
-): Promise<T> {
-  if (typeof db.withTransactionAsync === 'function') {
-    let result!: T;
-    await db.withTransactionAsync(async () => {
-      result = await task();
-    });
-    return result;
-  }
-
-  await db.execAsync('BEGIN;');
-  try {
-    const result = await task();
-    await db.execAsync('COMMIT;');
-    return result;
-  } catch (err) {
-    try {
-      await db.execAsync('ROLLBACK;');
-    } catch {
-      // ignore rollback errors
-    }
-    throw err;
-  }
-}
+export { withAtomicTransaction } from './transaction';
 
 export function isTombstoneEntityType(value: unknown): value is TombstoneEntityType {
   return typeof value === 'string' && TOMBSTONE_ENTITY_TYPES.includes(value as TombstoneEntityType);
@@ -193,36 +164,55 @@ function rowToRecurring(row: RecurringRow): RecurringTransaction {
 }
 
 function rowToTombstone(row: TombstoneRow): TombstoneRecord {
+  if (!isTombstoneEntityType(row.entity_type)) {
+    throw new Error(`Unknown tombstone entity type: ${String(row.entity_type)}`);
+  }
   return {
     id: row.id,
-    entityType: (isTombstoneEntityType(row.entity_type)
-      ? row.entity_type
-      : 'transaction') as TombstoneEntityType,
+    entityType: row.entity_type,
     entityId: row.entity_id,
     deletedAt: row.deleted_at,
   };
 }
 
-export function createSyncStorage(db: SQLiteDatabaseLike): SyncStorage {
-  let initialized = false;
-  let initPromise: Promise<void> | null = null;
+export function createSyncStorage(
+  db: SQLiteDatabaseLike,
+  options: { initialized?: boolean } = {}
+): SyncStorage {
+  // A transaction-scoped handle belongs to a connection whose schema is
+  // already initialized; re-running migrations inside a transaction would
+  // nest a second BEGIN.
+  const ensureInitialized = createInitGuard(
+    async () => {
+      await initializeSchema(db);
+      await normalizeCategoryTimestamps();
+    },
+    options.initialized === true
+  );
 
-  async function ensureInitialized(): Promise<void> {
-    if (initialized) return;
-    if (!initPromise) {
-      initPromise = (async () => {
-        await initializeSchema(db);
-        await db.runAsync(
-          'UPDATE categories SET updated_at = ? WHERE updated_at = 0;',
-          Math.trunc(Date.now())
+  let normalizeCategoriesPromise: Promise<void> | null = null;
+
+  /**
+   * Persist timestamps for legacy categories (`updated_at = 0`) only when rows
+   * still need it, avoiding redundant table-wide writes on every startup.
+   */
+  async function normalizeCategoryTimestamps(): Promise<void> {
+    if (!normalizeCategoriesPromise) {
+      normalizeCategoriesPromise = (async () => {
+        const pending = await db.getFirstAsync<{ has_legacy: number }>(
+          'SELECT EXISTS (SELECT 1 FROM categories WHERE updated_at = 0 LIMIT 1) AS has_legacy;'
         );
-        initialized = true;
-      })().catch((error) => {
-        initPromise = null;
-        throw error;
+        if (pending?.has_legacy) {
+          await db.runAsync(
+            'UPDATE categories SET updated_at = ? WHERE updated_at = 0;',
+            Math.trunc(Date.now())
+          );
+        }
+      })().finally(() => {
+        normalizeCategoriesPromise = null;
       });
     }
-    await initPromise;
+    await normalizeCategoriesPromise;
   }
 
   return {
@@ -316,8 +306,9 @@ export function createSyncStorage(db: SQLiteDatabaseLike): SyncStorage {
 
     async getSyncInfo(): Promise<SyncStorageInfo> {
       await ensureInitialized();
-      const latest = await db.getFirstAsync<{ ts: number | null }>(
-        `SELECT MAX(ts) AS ts FROM (
+      const info = await db.getFirstAsync<{ latest_ts: number | null; tombstone_count: number }>(
+        `SELECT (
+           SELECT MAX(ts) FROM (
            SELECT COALESCE(NULLIF(updated_at, 0), created_at) AS ts FROM transactions
            UNION ALL
            SELECT COALESCE(NULLIF(updated_at, 0), 0) AS ts FROM categories
@@ -327,14 +318,17 @@ export function createSyncStorage(db: SQLiteDatabaseLike): SyncStorage {
            SELECT updated_at AS ts FROM recurring_transactions
            UNION ALL
            SELECT updated_at AS ts FROM financial_goals
-         );`
+           )
+         ) AS latest_ts,
+         (SELECT COUNT(*) FROM deleted_tombstones) AS tombstone_count;`
       );
-      const tombstones = await db.getFirstAsync<{ count: number }>(
-        'SELECT COUNT(*) AS count FROM deleted_tombstones;'
-      );
+      const tombstoneCount =
+        typeof info?.tombstone_count === 'number' && Number.isFinite(info.tombstone_count)
+          ? Math.trunc(info.tombstone_count)
+          : 0;
       return {
-        latestUpdatedAt: toEpochMs(latest?.ts),
-        tombstoneCount: toEpochMs(tombstones?.count),
+        latestUpdatedAt: toEpochMs(info?.latest_ts),
+        tombstoneCount,
       };
     },
 
@@ -352,12 +346,12 @@ export function createSyncStorage(db: SQLiteDatabaseLike): SyncStorage {
 
     async listChangedCategories(sinceTimestamp: number): Promise<Category[]> {
       await ensureInitialized();
+      await normalizeCategoryTimestamps();
       const rows = await db.getAllAsync<CategoryRow>(
         `SELECT id, type, name, is_builtin, is_archived, updated_at
          FROM categories
-         WHERE COALESCE(NULLIF(updated_at, 0), ?) > ?
+         WHERE updated_at > ?
          ORDER BY id ASC;`,
-        Math.trunc(Date.now()),
         toEpochMs(sinceTimestamp)
       );
       return rows.map(rowToCategory);

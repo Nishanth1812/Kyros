@@ -60,4 +60,15 @@ describe('formatTransactionsToCsv', () => {
     const csv = formatTransactionsToCsv([], categories);
     expect(csv).toBe('Date,Type,Category,Amount (INR),Description');
   });
+
+  it('neutralizes spreadsheet formulas in text fields', () => {
+    const transactions: Transaction[] = [{
+      id: 1, type: 'expense', amountMinor: 100, date: '2026-11-20',
+      description: '=SUM(1,2)', createdAt: 1000, categoryId: 1,
+    }];
+    const csv = formatTransactionsToCsv(transactions, [
+      { id: 1, type: 'expense', name: '+danger', isBuiltin: false },
+    ]);
+    expect(csv).toContain("'+danger,1.00,\"'=SUM(1,2)\"");
+  });
 });
