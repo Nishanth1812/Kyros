@@ -31,7 +31,7 @@ export default function AddTransactionScreen() {
       style={styles.screen}
       contentContainerStyle={[
         responsivePageContentStyle,
-        { maxWidth: 720, paddingTop: insets.top + spacing.lg },
+        { maxWidth: 512, paddingTop: insets.top + spacing.lg },
       ]}
       keyboardShouldPersistTaps="handled"
       keyboardDismissMode="on-drag"
