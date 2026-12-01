@@ -1,3 +1,4 @@
+import { SCHEMA_VERSION } from '../src/storage/schema';
 import { describe, expect, test } from 'bun:test';
 
 import { initializeSchema } from '../src/storage/schema';
@@ -129,7 +130,7 @@ describe('Theme settings storage', () => {
       const version = await db.getFirstAsync<{ user_version: number }>(
         'PRAGMA user_version;'
       );
-      expect(version?.user_version).toBe(4);
+      expect(version?.user_version).toBe(SCHEMA_VERSION);
 
       // Running it again is idempotent and leaves the default value untouched.
       await initializeSchema(db);

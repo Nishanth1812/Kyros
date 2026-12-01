@@ -1,3 +1,5 @@
+export { createAccountStorage } from './accountStorage';
+export type { Account, AccountKind, NewAccountInput, AccountStorage } from './types';
 export { createTransactionStorage } from './transactionStorage';
 export { createCategoryStorage } from './categoryStorage';
 export { createBudgetStorage } from './budgetStorage';

@@ -46,7 +46,7 @@ describe('Category Management and Schema v4', () => {
       await initializeSchema(db);
 
       const version = await db.getFirstAsync<{ user_version: number }>('PRAGMA user_version;');
-      expect(version?.user_version).toBe(4);
+      expect(version?.user_version).toBe(SCHEMA_VERSION);
 
       // Verify categories updated
       const categories = await db.getAllAsync<{ id: number; name: string; is_archived: number; updated_at: number }>(

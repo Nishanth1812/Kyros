@@ -1,3 +1,4 @@
+import { ACCOUNT_COLUMNS, rowToAccount, type AccountRow } from './accountStorage';
 import { createInitGuard } from './initGuard';
 import { initializeSchema } from './schema';
 import {
@@ -20,6 +21,7 @@ const TOMBSTONE_ENTITY_TYPES: ReadonlyArray<TombstoneEntityType> = [
   'budget',
   'recurring',
   'goal',
+  'account',
 ];
 
 export { withAtomicTransaction } from './transaction';
@@ -52,6 +54,8 @@ interface TransactionRow {
   description: string | null;
   created_at: number;
   category_id: number;
+  account_id: number | null;
+  notes: string | null;
   updated_at: number | null;
 }
 
@@ -110,6 +114,8 @@ function rowToTransaction(row: TransactionRow): Transaction {
     date: row.date,
     description: row.description ?? null,
     categoryId: row.category_id,
+    accountId: row.account_id,
+    notes: row.notes,
     createdAt: row.created_at,
     updatedAt: effectiveTimestamp(row.updated_at, row.created_at),
   };
@@ -318,6 +324,8 @@ export function createSyncStorage(
            SELECT updated_at AS ts FROM recurring_transactions
            UNION ALL
            SELECT updated_at AS ts FROM financial_goals
+           UNION ALL
+           SELECT updated_at AS ts FROM accounts
            )
          ) AS latest_ts,
          (SELECT COUNT(*) FROM deleted_tombstones) AS tombstone_count;`
@@ -332,10 +340,15 @@ export function createSyncStorage(
       };
     },
 
+    async listChangedAccounts(sinceTimestamp) {
+      await ensureInitialized();
+      return (await db.getAllAsync<AccountRow>(`SELECT ${ACCOUNT_COLUMNS} FROM accounts WHERE updated_at > ? ORDER BY id`, toEpochMs(sinceTimestamp))).map(rowToAccount);
+    },
+
     async listChangedTransactions(sinceTimestamp: number): Promise<Transaction[]> {
       await ensureInitialized();
       const rows = await db.getAllAsync<TransactionRow>(
-        `SELECT id, type, amount_minor, date, description, created_at, category_id, updated_at
+        `SELECT id, type, amount_minor, date, description, created_at, category_id, updated_at, account_id, notes
          FROM transactions
          WHERE COALESCE(NULLIF(updated_at, 0), created_at) > ?
          ORDER BY id ASC;`,
