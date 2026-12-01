@@ -143,7 +143,7 @@ const createStyles = (colors: ThemeColors) => StyleSheet.create({
     borderRadius: radius.lg,
     borderWidth: 1,
     borderColor: colors.border,
-    padding: spacing.md,
+    padding: spacing.lg,
     marginBottom: spacing.md,
     ...elevation,
   },
@@ -162,7 +162,7 @@ const createStyles = (colors: ThemeColors) => StyleSheet.create({
   completedBadge: {
     paddingHorizontal: spacing.sm,
     paddingVertical: 2,
-    borderRadius: radius.sm,
+    borderRadius: radius.pill,
     backgroundColor: colors.subtleGreen,
   },
   completedBadgeText: {
@@ -172,15 +172,15 @@ const createStyles = (colors: ThemeColors) => StyleSheet.create({
   },
   savedText: {
     marginTop: spacing.xs,
-    fontSize: fontSize.body,
-    fontWeight: '600',
-    color: colors.primary,
+    fontSize: fontSize.heading,
+    fontWeight: '700',
+    color: colors.text,
   },
   progressTrack: {
     height: 8,
     marginTop: spacing.sm,
     borderRadius: radius.pill,
-    backgroundColor: colors.border,
+    backgroundColor: colors.surfaceElevated,
     overflow: 'hidden',
   },
   progressFill: {
@@ -224,7 +224,7 @@ const createStyles = (colors: ThemeColors) => StyleSheet.create({
     flex: 1,
     minWidth: 48,
     minHeight: 48,
-    borderRadius: radius.md,
+    borderRadius: radius.pill,
     alignItems: 'center',
     justifyContent: 'center',
     paddingHorizontal: spacing.sm,
