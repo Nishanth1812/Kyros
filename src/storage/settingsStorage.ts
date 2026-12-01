@@ -1,3 +1,4 @@
+import { createInitGuard } from './initGuard';
 import { initializeSchema } from './schema';
 import { withAtomicTransaction } from './transaction';
 import type { SQLiteDatabaseLike } from './types';
@@ -20,23 +21,7 @@ interface SettingRow {
  * already migrated to v4 before settings existed.
  */
 export function createSettingsStorage(db: SQLiteDatabaseLike): SettingsStorage {
-  let initialized = false;
-  let initPromise: Promise<void> | null = null;
-
-  async function ensureInitialized(): Promise<void> {
-    if (initialized) return;
-    if (!initPromise) {
-      initPromise = initializeSchema(db)
-        .then(() => {
-          initialized = true;
-        })
-        .catch((error) => {
-          initPromise = null;
-          throw error;
-        });
-    }
-    await initPromise;
-  }
+  const ensureInitialized = createInitGuard(() => initializeSchema(db));
 
   return {
     async initialize(): Promise<void> {

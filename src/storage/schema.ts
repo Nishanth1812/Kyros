@@ -161,37 +161,37 @@ const V4_INDEXES_SQL = [
  * Seed built-in categories without duplicating ones that are already present.
  */
 async function seedBuiltinCategories(db: SQLiteDatabaseLike): Promise<void> {
+  if (BUILTIN_CATEGORIES.length === 0) return;
   const catCols = await db.getAllAsync<{ name: string }>('PRAGMA table_info(categories);');
   const hasV4Cols = catCols.some((c) => c.name === 'is_archived');
   const now = Date.now();
-
+  const unionSelects = BUILTIN_CATEGORIES.map(() => 'SELECT ? AS type, ? AS name').join(' UNION ALL ');
+  const seedParams: string[] = [];
   for (const { type, name } of BUILTIN_CATEGORIES) {
-    if (hasV4Cols) {
-      await db.runAsync(
-        `INSERT INTO categories (type, name, is_builtin, is_archived, updated_at)
-         SELECT ?, ?, 1, 0, ?
-         WHERE NOT EXISTS (
-           SELECT 1 FROM categories WHERE type = ? AND name = ?
-         );`,
-        type,
-        name,
-        now,
-        type,
-        name
-      );
-    } else {
-      await db.runAsync(
-        `INSERT INTO categories (type, name, is_builtin)
-         SELECT ?, ?, 1
-         WHERE NOT EXISTS (
-           SELECT 1 FROM categories WHERE type = ? AND name = ?
-         );`,
-        type,
-        name,
-        type,
-        name
-      );
-    }
+    seedParams.push(type, name);
+  }
+
+  if (hasV4Cols) {
+    await db.runAsync(
+      `INSERT INTO categories (type, name, is_builtin, is_archived, updated_at)
+       SELECT seed.type, seed.name, 1, 0, ?
+       FROM (${unionSelects}) AS seed
+       WHERE NOT EXISTS (
+         SELECT 1 FROM categories c WHERE c.type = seed.type AND c.name = seed.name
+       );`,
+      now,
+      ...seedParams
+    );
+  } else {
+    await db.runAsync(
+      `INSERT INTO categories (type, name, is_builtin)
+       SELECT seed.type, seed.name, 1
+       FROM (${unionSelects}) AS seed
+       WHERE NOT EXISTS (
+         SELECT 1 FROM categories c WHERE c.type = seed.type AND c.name = seed.name
+       );`,
+      ...seedParams
+    );
   }
 }
 

@@ -1,3 +1,4 @@
+import { createInitGuard } from './initGuard';
 import { initializeSchema } from './schema';
 import {
   Budget,
@@ -111,23 +112,7 @@ async function assertExpenseCategory(
 
 export function createBudgetStorage(db: SQLiteDatabaseLike): BudgetStorage {
   const syncStorage = createSyncStorage(db);
-  let initialized = false;
-  let initPromise: Promise<void> | null = null;
-
-  async function ensureInitialized(): Promise<void> {
-    if (initialized) return;
-    if (!initPromise) {
-      initPromise = initializeSchema(db)
-        .then(() => {
-          initialized = true;
-        })
-        .catch((error) => {
-          initPromise = null;
-          throw error;
-        });
-    }
-    await initPromise;
-  }
+  const ensureInitialized = createInitGuard(() => initializeSchema(db));
 
   return {
     async initialize(): Promise<void> {

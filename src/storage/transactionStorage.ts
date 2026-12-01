@@ -1,3 +1,4 @@
+import { createInitGuard } from './initGuard';
 import { initializeSchema } from './schema';
 import {
   NewTransactionInput,
@@ -68,21 +69,7 @@ async function assertCategoryMatches(
 
 export function createTransactionStorage(db: SQLiteDatabaseLike): TransactionStorage {
   const syncStorage = createSyncStorage(db);
-  let initialized = false;
-  let initPromise: Promise<void> | null = null;
-
-  async function ensureInitialized(): Promise<void> {
-    if (initialized) return;
-    if (!initPromise) {
-      initPromise = initializeSchema(db).then(() => {
-        initialized = true;
-      }).catch((error) => {
-        initPromise = null;
-        throw error;
-      });
-    }
-    await initPromise;
-  }
+  const ensureInitialized = createInitGuard(() => initializeSchema(db));
 
   async function selectTransaction(id: number, connection: SQLiteDatabaseLike = db): Promise<Transaction | null> {
     if (!Number.isInteger(id) || id <= 0) return null;

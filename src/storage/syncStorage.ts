@@ -1,3 +1,4 @@
+import { createInitGuard } from './initGuard';
 import { initializeSchema } from './schema';
 import {
   BudgetRecord,
@@ -181,25 +182,37 @@ export function createSyncStorage(
   // A transaction-scoped handle belongs to a connection whose schema is
   // already initialized; re-running migrations inside a transaction would
   // nest a second BEGIN.
-  let initialized = options.initialized === true;
-  let initPromise: Promise<void> | null = null;
+  const ensureInitialized = createInitGuard(
+    async () => {
+      await initializeSchema(db);
+      await normalizeCategoryTimestamps();
+    },
+    options.initialized === true
+  );
 
-  async function ensureInitialized(): Promise<void> {
-    if (initialized) return;
-    if (!initPromise) {
-      initPromise = (async () => {
-        await initializeSchema(db);
-        await db.runAsync(
-          'UPDATE categories SET updated_at = ? WHERE updated_at = 0;',
-          Math.trunc(Date.now())
+  let normalizeCategoriesPromise: Promise<void> | null = null;
+
+  /**
+   * Persist timestamps for legacy categories (`updated_at = 0`) only when rows
+   * still need it, avoiding redundant table-wide writes on every startup.
+   */
+  async function normalizeCategoryTimestamps(): Promise<void> {
+    if (!normalizeCategoriesPromise) {
+      normalizeCategoriesPromise = (async () => {
+        const pending = await db.getFirstAsync<{ has_legacy: number }>(
+          'SELECT EXISTS (SELECT 1 FROM categories WHERE updated_at = 0 LIMIT 1) AS has_legacy;'
         );
-        initialized = true;
-      })().catch((error) => {
-        initPromise = null;
-        throw error;
+        if (pending?.has_legacy) {
+          await db.runAsync(
+            'UPDATE categories SET updated_at = ? WHERE updated_at = 0;',
+            Math.trunc(Date.now())
+          );
+        }
+      })().finally(() => {
+        normalizeCategoriesPromise = null;
       });
     }
-    await initPromise;
+    await normalizeCategoriesPromise;
   }
 
   return {
@@ -309,9 +322,13 @@ export function createSyncStorage(
          ) AS latest_ts,
          (SELECT COUNT(*) FROM deleted_tombstones) AS tombstone_count;`
       );
+      const tombstoneCount =
+        typeof info?.tombstone_count === 'number' && Number.isFinite(info.tombstone_count)
+          ? Math.trunc(info.tombstone_count)
+          : 0;
       return {
         latestUpdatedAt: toEpochMs(info?.latest_ts),
-        tombstoneCount: toEpochMs(info?.tombstone_count),
+        tombstoneCount,
       };
     },
 
@@ -329,12 +346,12 @@ export function createSyncStorage(
 
     async listChangedCategories(sinceTimestamp: number): Promise<Category[]> {
       await ensureInitialized();
+      await normalizeCategoryTimestamps();
       const rows = await db.getAllAsync<CategoryRow>(
         `SELECT id, type, name, is_builtin, is_archived, updated_at
          FROM categories
-         WHERE COALESCE(NULLIF(updated_at, 0), ?) > ?
+         WHERE updated_at > ?
          ORDER BY id ASC;`,
-        Math.trunc(Date.now()),
         toEpochMs(sinceTimestamp)
       );
       return rows.map(rowToCategory);

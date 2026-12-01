@@ -1,5 +1,6 @@
 import { calculateNextDueDate } from '../lib/recurringEngine';
 import { isValidCalendarDate } from './validation';
+import { createInitGuard } from './initGuard';
 import { initializeSchema } from './schema';
 import { withAtomicTransaction } from './transaction';
 import {
@@ -41,22 +42,7 @@ function rowToRecurring(row: RecurringRow): RecurringTransaction {
 }
 
 export function createRecurringStorage(db: SQLiteDatabaseLike): RecurringStorage {
-  let initialized = false;
-  let initPromise: Promise<void> | null = null;
-
-  async function ensureInitialized(): Promise<void> {
-    if (initialized) return;
-    if (!initPromise) {
-      initPromise = (async () => {
-        await initializeSchema(db);
-        initialized = true;
-      })().catch((error) => {
-        initPromise = null;
-        throw error;
-      });
-    }
-    await initPromise;
-  }
+  const ensureInitialized = createInitGuard(() => initializeSchema(db));
 
   return {
     async initialize(): Promise<void> {

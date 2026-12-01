@@ -1,3 +1,4 @@
+import { createInitGuard } from './initGuard';
 import { initializeSchema } from './schema';
 import { withAtomicTransaction } from './transaction';
 import {
@@ -40,23 +41,10 @@ ON categories (type, name COLLATE NOCASE);
 `;
 
 export function createCategoryStorage(db: SQLiteDatabaseLike): CategoryStorage {
-  let initialized = false;
-  let initPromise: Promise<void> | null = null;
-
-  async function ensureInitialized(): Promise<void> {
-    if (initialized) return;
-    if (!initPromise) {
-      initPromise = (async () => {
-        await initializeSchema(db);
-        await db.execAsync(CREATE_CATEGORY_UNIQUE_INDEX_SQL);
-        initialized = true;
-      })().catch((error) => {
-        initPromise = null;
-        throw error;
-      });
-    }
-    await initPromise;
-  }
+  const ensureInitialized = createInitGuard(async () => {
+    await initializeSchema(db);
+    await db.execAsync(CREATE_CATEGORY_UNIQUE_INDEX_SQL);
+  });
 
   return {
     async initialize(): Promise<void> {

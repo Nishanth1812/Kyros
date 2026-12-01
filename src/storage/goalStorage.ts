@@ -1,3 +1,4 @@
+import { createInitGuard } from './initGuard';
 import { initializeSchema } from './schema';
 import { withAtomicTransaction } from './transaction';
 import { isValidCalendarDate } from './validation';
@@ -33,22 +34,7 @@ function rowToGoal(row: GoalRow): FinancialGoal {
 }
 
 export function createGoalStorage(db: SQLiteDatabaseLike): GoalStorage {
-  let initialized = false;
-  let initPromise: Promise<void> | null = null;
-
-  async function ensureInitialized(): Promise<void> {
-    if (initialized) return;
-    if (!initPromise) {
-      initPromise = (async () => {
-        await initializeSchema(db);
-        initialized = true;
-      })().catch((error) => {
-        initPromise = null;
-        throw error;
-      });
-    }
-    await initPromise;
-  }
+  const ensureInitialized = createInitGuard(() => initializeSchema(db));
 
   return {
     async initialize(): Promise<void> {
