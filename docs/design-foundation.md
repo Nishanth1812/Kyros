@@ -11,3 +11,4 @@ Import from `src/components/DesignSystem`: `AppHeader({ onProfilePress?, onNotif
 `src/theme/theme.ts` exports `designColors.light` and `.dark` for the screen-export palette, and `tokens.spacing`, `tokens.radii`, `tokens.type`, and `tokens.shadow`. Existing semantic palette exports remain available with their contrast guarantees. Amounts use integer paise; `formatCurrencyParts` in `src/lib/money.ts` provides separately styled whole and fractional text.
 
 The screen exports use Inter, Hanken Grotesk, Space Grotesk and Material Symbols; these assets are not bundled. Native fallback fonts and simple icons are used. Progress segments use solid colors because no native gradient dependency is installed.
+Accounts and transaction detail are placeholders. The accounts data layer, transaction links and memos, backup, sync, and selectors are documented in `accounts-data-layer.md`. The account screens and transaction-detail UI are not implemented yet.

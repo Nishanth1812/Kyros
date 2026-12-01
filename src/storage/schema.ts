@@ -1,7 +1,7 @@
 import { withAtomicTransaction } from './transaction';
 import { SQLiteDatabaseLike, TransactionType } from './types';
 
-export const SCHEMA_VERSION = 4;
+export const SCHEMA_VERSION = 5;
 
 /** Built-in categories seeded on fresh installs and during the v1 -> v2 migration. */
 export const BUILTIN_CATEGORIES: ReadonlyArray<{ type: TransactionType; name: string }> = [
@@ -51,7 +51,9 @@ CREATE TABLE IF NOT EXISTS ${tableName} (
   description TEXT,
   created_at INTEGER NOT NULL,
   category_id INTEGER NOT NULL REFERENCES categories(id),
-  updated_at INTEGER NOT NULL DEFAULT 0
+  updated_at INTEGER NOT NULL DEFAULT 0,
+  account_id INTEGER,
+  notes TEXT
 );
 `;
 }
@@ -130,11 +132,32 @@ CREATE TABLE IF NOT EXISTS financial_goals (
 export const CREATE_DELETED_TOMBSTONES_TABLE_SQL = `
 CREATE TABLE IF NOT EXISTS deleted_tombstones (
   id INTEGER PRIMARY KEY AUTOINCREMENT,
-  entity_type TEXT NOT NULL CHECK (entity_type IN ('transaction', 'category', 'budget', 'recurring', 'goal')),
+  entity_type TEXT NOT NULL CHECK (entity_type IN ('transaction', 'category', 'budget', 'recurring', 'goal', 'account')),
   entity_id INTEGER NOT NULL,
   deleted_at INTEGER NOT NULL
 );
 `;
+
+export const CREATE_ACCOUNTS_TABLE_SQL = `
+CREATE TABLE IF NOT EXISTS accounts (
+ id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT NOT NULL, institution TEXT NOT NULL,
+ kind TEXT NOT NULL CHECK (kind IN ('liquid','investment','credit','cash','reserve')),
+ opening_balance_minor INTEGER NOT NULL, opening_date TEXT NOT NULL,
+ credit_limit_minor INTEGER, due_date TEXT, auto_debit INTEGER, masked_number TEXT,
+ subtitle TEXT, institution_initials TEXT, institution_color TEXT, sort_order INTEGER NOT NULL,
+ last_synced_at INTEGER, created_at INTEGER NOT NULL, updated_at INTEGER NOT NULL
+);`;
+
+async function migrateV4ToV5(db: SQLiteDatabaseLike): Promise<void> {
+  await db.execAsync(CREATE_ACCOUNTS_TABLE_SQL);
+  await db.execAsync('ALTER TABLE transactions ADD COLUMN account_id INTEGER;');
+  await db.execAsync('ALTER TABLE transactions ADD COLUMN notes TEXT;');
+  await db.execAsync('ALTER TABLE deleted_tombstones RENAME TO deleted_tombstones_v4;');
+  await db.execAsync(CREATE_DELETED_TOMBSTONES_TABLE_SQL);
+  await db.execAsync('INSERT INTO deleted_tombstones SELECT * FROM deleted_tombstones_v4;');
+  await db.execAsync('DROP TABLE deleted_tombstones_v4;');
+  await db.execAsync('PRAGMA user_version = 5;');
+}
 
 /**
  * Key/value preferences (theme mode, future local flags). Created outside the
@@ -285,6 +308,7 @@ export async function initializeSchema(db: SQLiteDatabaseLike): Promise<void> {
       // Fresh install: create the latest schema directly.
       await tx.execAsync(CREATE_CATEGORIES_TABLE_SQL);
       await seedBuiltinCategories(tx);
+      await tx.execAsync(CREATE_ACCOUNTS_TABLE_SQL);
       await tx.execAsync(CREATE_TRANSACTIONS_TABLE_SQL);
       await tx.execAsync(CREATE_TRANSACTIONS_DATE_INDEX_SQL);
       await tx.execAsync(CREATE_BUDGETS_TABLE_SQL);
@@ -302,6 +326,9 @@ export async function initializeSchema(db: SQLiteDatabaseLike): Promise<void> {
       }
       if (currentVersion < 4) {
         await migrateV3ToV4(tx);
+      }
+      if (currentVersion < 5) {
+        await migrateV4ToV5(tx);
       }
     }
     for (const statement of V4_INDEXES_SQL) await tx.execAsync(statement);

@@ -1,3 +1,5 @@
+import { normalizeAccount } from './accountStorage';
+import type { Account } from './types';
 import {
   BackupBudgetV2,
   BackupCategoryV2,
@@ -21,6 +23,7 @@ const TOMBSTONE_TYPES: ReadonlyArray<TombstoneEntityType> = [
   'budget',
   'recurring',
   'goal',
+  'account',
 ];
 const GOAL_STATUSES = ['active', 'completed', 'cancelled'] as const;
 
@@ -85,6 +88,14 @@ export function validateBackupPayloadWithMeta(raw: unknown): ValidatedBackupWith
   }
 
   const { categories, transactions, budgets } = parsed.data;
+  const accounts = parsed.data.accounts === undefined ? [] : parsed.data.accounts;
+  if (!Array.isArray(accounts)) throw new BackupValidationError('Invalid backup data: accounts must be an array.');
+  const accountIds = new Set<number>();
+  const validatedAccounts: Account[] = accounts.map((account: Account) => {
+    if (!account || !Number.isSafeInteger(account.id) || account.id <= 0 || accountIds.has(account.id) || !Number.isSafeInteger(account.createdAt) || account.createdAt <= 0 || !Number.isSafeInteger(account.updatedAt) || account.updatedAt <= 0) throw new BackupValidationError('Invalid account identity or timestamp.');
+    accountIds.add(account.id);
+    try { return { ...normalizeAccount(account), id: account.id, createdAt: account.createdAt, updatedAt: account.updatedAt }; } catch { throw new BackupValidationError(`Account ${account.id} is invalid.`); }
+  });
   const goals = parsed.data.goals ?? [];
   const recurring = parsed.data.recurring ?? [];
   const tombstones = parsed.data.tombstones ?? [];
@@ -204,6 +215,8 @@ export function validateBackupPayloadWithMeta(raw: unknown): ValidatedBackupWith
       );
     }
 
+    if (tx.accountId != null && (!Number.isSafeInteger(tx.accountId) || tx.accountId <= 0)) throw new BackupValidationError(`Transaction ${id} has an invalid accountId.`);
+    if (tx.notes != null && typeof tx.notes !== 'string') throw new BackupValidationError(`Transaction ${id} has invalid notes.`);
     validatedTransactions.push({
       id,
       type: type as TransactionType,
@@ -212,6 +225,8 @@ export function validateBackupPayloadWithMeta(raw: unknown): ValidatedBackupWith
       description: typeof description === 'string' && description.trim().length > 0 ? description.trim() : null,
       createdAt,
       categoryId,
+      accountId: tx.accountId ?? null,
+      notes: typeof tx.notes === 'string' ? tx.notes.trim() || null : null,
       // Legacy files have no updatedAt: a row's creation is its last change.
       updatedAt: isNonNegativeInt(tx.updatedAt) ? tx.updatedAt : createdAt,
     });
@@ -446,6 +461,7 @@ export function validateBackupPayloadWithMeta(raw: unknown): ValidatedBackupWith
         exportedAt: String(parsed.meta.exportedAt ?? new Date().toISOString()),
       },
       data: {
+        accounts: validatedAccounts,
         categories: validatedCategories,
         transactions: validatedTransactions,
         budgets: validatedBudgets,
