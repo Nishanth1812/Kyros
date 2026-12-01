@@ -50,7 +50,7 @@ export interface ThemeColors {
  *   `errorBackground`/`subtleRed` (5.67:1) where the lighter spec red failed.
  */
 export const lightColors: ThemeColors = {
-  background: '#F8FAFC',
+  background: '#F8F9FA',
   surface: '#FFFFFF',
   surfaceElevated: '#FFFFFF',
   textPrimary: '#0F172A',
@@ -81,12 +81,12 @@ export const lightColors: ThemeColors = {
  */
 export const darkColors: ThemeColors = {
   background: '#000000',
-  surface: '#111315',
-  surfaceElevated: '#1D2126',
+  surface: '#13151F',
+  surfaceElevated: '#1E2230',
   textPrimary: '#F8FAFC',
   textSecondary: '#C0CAD5',
   border: '#66717F',
-  primary: '#60A5FA',
+  primary: '#4EDEA3',
   expense: '#F87171',
   income: '#4ADE80',
   warning: '#FBBF24',
@@ -149,16 +149,19 @@ export const radius = {
   sm: 8,
   md: 12,
   lg: 16,
+  xl: 20,
   pill: 999,
 } as const;
 
 export const fontSize = {
+  micro: 11,
   caption: 12,
   small: 13,
   body: 16,
   label: 15,
   heading: 20,
   title: 26,
+  metric: 32,
 } as const;
 
 /**
@@ -176,3 +179,6 @@ export const elevation = {
   shadowRadius: 6,
   elevation: 3,
 } as const;
+
+/** Shared text weights for labels, headings and metrics. */
+export const fontWeight = { regular: '400', medium: '500', semibold: '600', bold: '700' } as const;

@@ -54,6 +54,7 @@ const createStyles = (colors: ThemeColors) =>
     title: {
       fontSize: fontSize.title,
       fontWeight: '700',
+      letterSpacing: -0.5,
       color: colors.text,
     },
     subtitle: {
@@ -67,10 +68,10 @@ const createStyles = (colors: ThemeColors) =>
       marginLeft: spacing.sm,
       alignItems: 'center',
       justifyContent: 'center',
-      borderRadius: radius.md,
+      borderRadius: radius.pill,
       borderWidth: 1,
       borderColor: colors.border,
-      backgroundColor: colors.surface,
+      backgroundColor: colors.surfaceElevated,
     },
     settingsButtonPressed: {
       backgroundColor: colors.subtleGreen,

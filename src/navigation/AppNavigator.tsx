@@ -30,10 +30,10 @@ const Tab = createBottomTabNavigator<RootTabParamList>();
 const Stack = createNativeStackNavigator<RootStackParamList>();
 
 const tabIcons: Record<(typeof PRIMARY_TAB_ROUTES)[number], string> = {
-  Dashboard: '▦',
+  Dashboard: '⊞',
   Add: '＋',
-  History: '◷',
-  Budgets: '◈',
+  History: '≡',
+  Budgets: '◴',
 };
 
 function MainTabs() {
@@ -45,12 +45,13 @@ function MainTabs() {
         headerShown: false,
         tabBarActiveTintColor: colors.primary,
         tabBarInactiveTintColor: colors.textSecondary,
-        tabBarLabelStyle: { fontSize: 12, fontWeight: '600' },
+        tabBarLabelStyle: { fontSize: 11, fontWeight: '600' },
         tabBarStyle: {
           backgroundColor: colors.surface,
           borderTopColor: colors.border,
-          height: 62,
+          height: 64,
           paddingBottom: 6,
+          paddingTop: 4,
         },
         tabBarIcon: ({ color, size, focused }) => (
           <Text
@@ -64,7 +65,7 @@ function MainTabs() {
       <Tab.Screen
         name="Dashboard"
         component={DashboardScreen}
-        options={{ tabBarAccessibilityLabel: 'Dashboard tab, view financial summary' }}
+        options={{ tabBarLabel: 'Home', tabBarAccessibilityLabel: 'Dashboard tab, view financial summary' }}
       />
       <Tab.Screen
         name="Add"
@@ -74,7 +75,7 @@ function MainTabs() {
       <Tab.Screen
         name="History"
         component={HistoryScreen}
-        options={{ tabBarAccessibilityLabel: 'Transaction history tab, browse and filter transactions' }}
+        options={{ tabBarLabel: 'Activity', tabBarAccessibilityLabel: 'Transaction history tab, browse and filter transactions' }}
       />
       <Tab.Screen
         name="Budgets"
