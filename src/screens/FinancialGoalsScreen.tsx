@@ -521,7 +521,7 @@ const createStyles = (colors: ThemeColors) => StyleSheet.create({
   sectionTitle: {
     marginTop: spacing.md,
     marginBottom: spacing.sm,
-    fontSize: fontSize.label,
+    fontSize: fontSize.heading,
     fontWeight: '700',
     color: colors.text,
   },
@@ -547,7 +547,7 @@ const createStyles = (colors: ThemeColors) => StyleSheet.create({
   modalOverlay: {
     flex: 1,
     backgroundColor: 'rgba(0,0,0,0.5)',
-    justifyContent: 'center',
+    justifyContent: 'flex-end',
     alignItems: 'center',
     padding: spacing.lg,
   },
@@ -556,8 +556,10 @@ const createStyles = (colors: ThemeColors) => StyleSheet.create({
     maxWidth: 420,
     maxHeight: '90%',
     backgroundColor: colors.surface,
-    borderRadius: radius.lg,
-    padding: spacing.lg,
+    borderRadius: radius.xl,
+    borderWidth: 1,
+    borderColor: colors.border,
+    padding: spacing.xl,
     ...elevation,
   },
   modalTitle: {
@@ -583,6 +585,7 @@ const createStyles = (colors: ThemeColors) => StyleSheet.create({
     borderWidth: 1,
     borderColor: colors.border,
     borderRadius: radius.md,
+    backgroundColor: colors.background,
     paddingHorizontal: spacing.md,
     fontSize: fontSize.body,
     color: colors.text,
