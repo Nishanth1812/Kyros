@@ -193,11 +193,11 @@ export const tokens = {
   spacing: { ...spacing, section: 20, gutter: 16 },
   radii: { ...radius, card: 16, smallCard: 12 },
   type: {
-    labelSmall: { fontSize: 11, lineHeight: 14, fontWeight: '600', letterSpacing: 0.44 },
-    label: { fontSize: 12, lineHeight: 16, fontWeight: '600', letterSpacing: 0.24 },
-    body: { fontSize: 14, lineHeight: 22, fontWeight: '400' },
-    headline: { fontSize: 20, lineHeight: 28, fontWeight: '600', letterSpacing: -0.4 },
-    metric: { fontSize: 32, lineHeight: 40, fontWeight: '700', letterSpacing: -0.96 },
+    labelSmall: { fontSize: 11, lineHeight: 14, fontFamily: 'Inter-600', letterSpacing: 0.44 },
+    label: { fontSize: 12, lineHeight: 16, fontFamily: 'Inter-600', letterSpacing: 0.24 },
+    body: { fontSize: 14, lineHeight: 22, fontFamily: 'Inter-400' },
+    headline: { fontSize: 20, lineHeight: 28, fontFamily: 'SpaceGrotesk-600', letterSpacing: -0.4 },
+    metric: { fontSize: 32, lineHeight: 40, fontFamily: 'SpaceGrotesk-700', letterSpacing: -0.96 },
   },
   shadow: { card: elevation, darkHeader: { shadowColor: '#000000', shadowOffset: { width: 0, height: 2 }, shadowOpacity: 0.6, shadowRadius: 12, elevation: 4 } },
 } as const;

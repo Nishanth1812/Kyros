@@ -59,7 +59,7 @@ function MainTabs() {
           paddingBottom: 6,
           paddingTop: 4,
         },
-        tabBarIcon: ({ color }) => <TabIcon name={route.name} color={color} />,
+        tabBarIcon: ({ color, size }) => <TabIcon name={route.name} color={color} size={size} />,
       })}
     >
       <Tab.Screen
