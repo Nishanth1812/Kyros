@@ -12,6 +12,7 @@ import { Text, View } from 'react-native';
 import { TabIcon } from '../components/TabIcon';
 import { designColors } from '../theme/theme';
 import AddTransactionScreen from '../screens/AddTransactionScreen';
+import AccountsScreen from '../screens/AccountsScreen';
 import AnalyticsScreen from '../screens/AnalyticsScreen';
 import BudgetsScreen from '../screens/BudgetsScreen';
 import CategoryManagementScreen from '../screens/CategoryManagementScreen';
@@ -30,11 +31,6 @@ import {
 
 const Tab = createBottomTabNavigator<RootTabParamList>();
 const Stack = createNativeStackNavigator<RootStackParamList>();
-
-function AccountsPlaceholder() {
-  const { colors } = useTheme();
-  return <View style={{ flex: 1, backgroundColor: colors.background, padding: 24 }}><Text style={{ color: colors.textPrimary }}>Accounts</Text></View>;
-}
 
 function TransactionDetailPlaceholder() {
   const { colors } = useTheme();
@@ -77,7 +73,7 @@ function MainTabs() {
         component={BudgetsScreen}
         options={{ tabBarAccessibilityLabel: 'Monthly budgets tab, set and track spending limits' }}
       />
-      <Tab.Screen name="Accounts" component={AccountsPlaceholder} options={{ tabBarAccessibilityLabel: 'Accounts tab' }} />
+      <Tab.Screen name="Accounts" component={AccountsScreen} options={{ tabBarAccessibilityLabel: 'Accounts tab' }} />
     </Tab.Navigator>
   );
 }
