@@ -1,6 +1,6 @@
-# Android Release Guidance — Kyros 1.0.2
+# Android Release Guidance — Kyros 1.1.0
 
-This document describes how to produce a **signed** release build of Kyros 1.0.2 and
+This document describes how to produce a **signed** release build of Kyros 1.1.0 and
 how to install and upgrade it. Kyros uses React Native and the Android Gradle
 wrapper in `android/`. GitHub Actions builds and verifies signed APKs on pushes
 to `main` (§9).
@@ -22,7 +22,7 @@ Related: [README.md](README.md) (development setup and product details).
   .\gradlew.bat :app:assembleRelease
   ```
 
-## Scope for the 1.0.2 release
+## Scope for the 1.1.0 release
 
 The 1.0 release includes the product-readiness work implemented on
 `dev`: corrected savings-rate presentation, backups that record the running app
@@ -43,6 +43,15 @@ History filters scroll with the list, corrects local dates and the current-month
 daily average, protects CSV text from spreadsheet formulas, hardens storage,
 restore, and delta handling, and shrinks unused release resources. Schema v4 is
 unchanged apart from one added index.
+
+The 1.1.0 release redesigns the app to the supplied designs in light and dark,
+with Home, Activity, Budgets, and Accounts tabs, a transaction detail screen, and
+bundled fonts and icons. It adds manually entered accounts with derived balances,
+net worth, and credit utilisation, optional account and memo fields on
+transactions, and account support in backups and sync. Schema v5 adds the
+accounts table and two optional transaction columns; V1 and V2 backups remain
+restorable. The rendered UI, accessibility, and upgrade checks below are pending
+manual checks until a device and signed APK are available.
 
 Android performance measurement and any optimization remain pending until a
 device is available; no timing or performance result is claimed here. The
@@ -129,8 +138,8 @@ Test-Path $env:KYROS_RELEASE_STORE_FILE   # must be True
 CI computes the release version and `versionCode` for each new release from
 `main` (§9). To change the source version, update `package.json` and
 `android/app/build.gradle` together. Keep Android API 24 as the minimum. The
-1.0.2 source base uses `versionCode` 10. The latest published release,
-`v1.0.1`, used versionCode 14; CI will publish 1.0.2 with versionCode 15. CI
+1.1.0 source base uses `versionCode` 11. The latest published release,
+`v1.0.2`, used versionCode 15; CI will publish 1.1.0 with versionCode 16. CI
 derives published version codes from annotated release tags and does not change
 the source values.
 
@@ -201,15 +210,15 @@ Get-ChildItem Env:KYROS_RELEASE_* | Remove-Item
 - **Same key is mandatory.** PackageManager only applies an update when the new
   APK is signed with the same key as the installed one. Reuse the §1 keystore
   for every release.
-- **Upgrade test (1.0.1 → 1.0.2):** install the previous signed release with
+- **Upgrade test (1.0.2 → 1.1.0):** install the previous signed release with
   representative transactions, categories, budgets, recurring schedules, goals,
-  and a V2 backup. Install 1.0.2 with the same key. Confirm the database remains
-  at schema v4 and all saved data and settings remain available. Check the main
+  and a V2 backup. Install 1.1.0 with the same key. Confirm the database migrates to
+  schema v5 and all saved data and settings remain available. Check the main
   transaction, dashboard, history, budget, goal, recurring, backup, and export
   flows. Also confirm the 1.0 behavior survives the upgrade: the Settings theme
   choice persists, secondary screens open and return with Android Back, the
   savings rate is negative for a deficit and "Not available" at zero income,
-  chart labels show exact values, and a new backup records app version 1.0.2.
+  chart labels show exact values, and a new backup records app version 1.1.0.
   This is a pending manual check until a device and signed APK are available.
 - **Backup compatibility:** restore a V1 backup from an earlier release and a
   V2 backup containing goals, schedules, and tombstones. Confirm restore replaces
@@ -227,7 +236,9 @@ Get-ChildItem Env:KYROS_RELEASE_* | Remove-Item
 
 ## 7. Database compatibility
 
-Android opens the existing `files/SQLite/kyros.sqlite` database in place. The
+Android opens the existing `files/SQLite/kyros.sqlite` database in place. The v4-to-v5
+migration adds accounts and optional account and memo columns on transactions in
+one transaction. The
 v3-to-v4 migration adds revision timestamps and category archival, creates
 recurring schedules, savings goals, and tombstones, and updates `user_version`
 in one transaction. Fresh installs create the current schema directly. Earlier

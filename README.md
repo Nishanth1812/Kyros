@@ -1,6 +1,6 @@
 # Kyros
 
-Kyros 1.0.2 is a local-first Android app for recording, organizing, and reviewing
+Kyros 1.1.0 is a local-first Android app for recording, organizing, and reviewing
 income and expenses, with budgets, savings goals, recurring schedules, analytics,
 and versioned local backups. Financial data stays in on-device SQLite and money is
 stored as integer paise. No account, network, or backend is required.
@@ -45,7 +45,7 @@ stored as integer paise. No account, network, or backend is required.
   bottom tabs. Data Safety opens from Settings. Analytics, recurring transactions, goals, and category management open as
   secondary screens and return with the in-app back action or Android system Back.
 - **Readable backups:** new local JSON backups record the app version that created them
-  (1.0.2); V1 backups remain restorable.
+  (1.1.0); V1 backups remain restorable.
 - **Responsive screens:** all tabs and nested screens respect safe areas, stay
   centered on wider displays, and keep actions usable on narrow phones in both
   light and dark themes.
@@ -92,8 +92,8 @@ key and need none of this. See
 [ANDROID_RELEASE.md](ANDROID_RELEASE.md) for setup, release steps, and versioning
 rules. Each verified main release gets an annotated `vX.Y.Z` tag; rerunning the
 same commit reuses its version. The first release on a new version line uses the
-exact source version. Kyros 1.0.2 follows `v1.0.1` (versionCode 14), so CI
-publishes it with versionCode 15.
+exact source version. Kyros 1.1.0 follows `v1.0.2` (versionCode 15), so CI
+publishes it with versionCode 16.
 
 ## Structure
 
@@ -129,7 +129,7 @@ index.ts           React Native root component registration
   negative percentage and a month with no income shows "Not available" instead
   of 0%; both are shown on Dashboard and Analytics.
 - **Backups:** new local JSON exports record the running app version from the
-  package manifest (1.0.2) in metadata. Older backups remain restorable; current
+  package manifest (1.1.0) in metadata. Older backups remain restorable; current
   backups preserve renamed and deleted built-in categories.
 - **Budgets:** limits recur each local calendar month and are saved as positive
   integer paise. Progress is derived only from expense transactions in the
@@ -138,13 +138,13 @@ index.ts           React Native root component registration
   exact overspend appear at 100%. The visual bar caps at 100%. There is at most
   one overall limit and one per expense category, with no rollover.
 - **Android range:** minimum Android 7.0 (API 24), with portrait and landscape orientation.
-  Package `com.kyros.app`, source `versionCode` 10,
-  `versionName` 1.0.2. CI derives published version codes from release tags.
+  Package `com.kyros.app`, source `versionCode` 11,
+  `versionName` 1.1.0. CI derives published version codes from release tags.
 - **Ordering:** the storage layer sorts by date, then creation time, then id,
   all descending, so the newest entry is always first.
-- **Migration:** the app migrates supported SQLite databases through schema v4
+- **Migration:** the app migrates supported SQLite databases through schema v5
   in place. The v3-to-v4 migration adds revision timestamps, category archival,
-  recurring schedules, goals, and deletion markers transactionally. Failure
+  recurring schedules, goals, and deletion markers transactionally. The v4-to-v5 migration adds accounts and optional account and memo columns on transactions. Failure
   leaves data and schema version intact. Earlier migrations preserve rows.
 - **Backup compatibility:** V1 backups restore with defaults for fields that
   did not exist; V2 backups replace categories, transactions, budgets, recurring
