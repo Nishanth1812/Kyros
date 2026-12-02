@@ -1,0 +1,341 @@
+<!DOCTYPE html>
+
+<html class="dark" lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" name="viewport"/>
+<meta content="mobile_tab" name="shell-type"/>
+<link href="https://fonts.googleapis.com" rel="preconnect"/>
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+<link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:ital,wght@0,300..800;1,300..800&amp;family=Space+Grotesk:wght@400;500;600;700&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<script id="tailwind-config">
+    tailwind.config = {
+      darkMode: "class",
+      theme: {
+        extend: {
+          colors: {
+            "surface-pitch": "#090a0f",
+            "card-obsidian": "#13151f",
+            "card-obsidian-subtle": "#0f1118",
+            "card-border": "rgba(255, 255, 255, 0.08)",
+            "emerald-accent": "#4edea3",
+            "emerald-dim": "rgba(78, 222, 163, 0.12)",
+            "blue-accent": "#3b82f6",
+            "crimson-accent": "#f87171",
+            "crimson-dim": "rgba(248, 113, 113, 0.12)",
+            "silver-muted": "#94a3b8",
+            "silver-subtle": "#64748b"
+          },
+          fontFamily: {
+            sans: ["Hanken Grotesk", "sans-serif"],
+            mono: ["Space Grotesk", "monospace"]
+          }
+        }
+      }
+    };
+  </script>
+<style>
+    @layer base {
+      html, body {
+        width: 100%;
+        margin: 0;
+        padding: 0;
+        background-color: #090a0f;
+        color: #f1f5f9;
+        font-family: 'Hanken Grotesk', sans-serif;
+      }
+      body {
+        overscroll-behavior-y: none;
+        -webkit-tap-highlight-color: transparent;
+      }
+      .pb-safe {
+        padding-bottom: env(safe-area-inset-bottom, 0px);
+      }
+      .pt-safe {
+        padding-top: env(safe-area-inset-top, 0px);
+      }
+    }
+    ::-webkit-scrollbar {
+      display: none;
+    }
+    body {
+      min-height: max(884px, 100dvh);
+    }
+  </style>
+</head>
+<body class="bg-[#090a0f] text-slate-100 flex flex-col min-h-screen antialiased select-none">
+<!-- Top Navigation Header -->
+<header class="fixed top-0 inset-x-0 z-50 bg-[#090a0f]/90 backdrop-blur-xl border-b border-white/[0.08] pt-safe">
+<div class="h-16 px-4 flex items-center justify-between">
+<div class="flex items-center gap-2.5">
+<span class="font-['Space_Grotesk'] text-xl font-bold tracking-tight text-white">KYROS</span>
+<div class="flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-[#4edea3]/10 border border-[#4edea3]/20">
+<span class="w-1.5 h-1.5 rounded-full bg-[#4edea3] animate-pulse"></span>
+<span class="text-[11px] font-semibold text-[#4edea3] uppercase tracking-wider">SYNCED</span>
+</div>
+</div>
+<div class="flex items-center gap-2">
+<button aria-label="Notifications" class="w-10 h-10 rounded-full flex items-center justify-center text-slate-300 hover:text-white hover:bg-white/[0.06] active:scale-95 transition-all">
+<span class="material-symbols-outlined text-[22px]">notifications</span>
+</button>
+<button aria-label="Profile" class="w-8 h-8 rounded-full bg-blue-600 flex items-center justify-center text-white ring-2 ring-blue-500/30 active:scale-95 transition-all">
+<span class="material-symbols-outlined text-[18px]">person</span>
+</button>
+</div>
+</div>
+</header>
+<!-- Main Scrollable Feed -->
+<main class="flex-1 flex flex-col relative w-full pt-16 pb-24 px-4 bg-[#090a0f]">
+<div class="flex flex-col w-full max-w-lg mx-auto pt-4 space-y-4">
+<!-- 1. Total Net Worth Master Telemetry Card -->
+<section class="w-full bg-[#13151f] border border-white/[0.08] rounded-2xl p-5 shadow-2xl relative overflow-hidden">
+<!-- Ambient corner glow -->
+<div class="absolute -right-8 -top-8 w-36 h-36 bg-blue-600/10 rounded-full blur-3xl pointer-events-none"></div>
+<div class="absolute -left-8 -bottom-8 w-32 h-32 bg-[#4edea3]/5 rounded-full blur-2xl pointer-events-none"></div>
+<div class="flex items-center justify-between mb-2 relative z-10">
+<span class="text-xs font-semibold tracking-wider text-slate-400 uppercase">Total Net Worth</span>
+<div class="flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-[#4edea3]/10 border border-[#4edea3]/25 text-[#4edea3]">
+<span class="material-symbols-outlined text-[14px]">trending_up</span>
+<span class="text-xs font-semibold font-['Space_Grotesk']">+3.4% (₹60,420) <span class="font-normal text-[11px] opacity-80">30d</span></span>
+</div>
+</div>
+<!-- Master Amount -->
+<div class="relative z-10 mb-2">
+<div class="font-['Space_Grotesk'] text-3xl sm:text-4xl font-bold text-white tracking-tight">
+            ₹18,42,850<span class="text-slate-400 font-medium text-2xl">.40</span>
+</div>
+</div>
+<!-- Liquid Headroom -->
+<div class="flex items-center gap-1.5 mb-5 relative z-10">
+<span class="material-symbols-outlined text-[17px] text-[#4edea3]" style="font-variation-settings: 'FILL' 1;">check_circle</span>
+<span class="text-xs font-medium text-slate-300">
+<strong class="text-[#4edea3] font-semibold font-['Space_Grotesk']">₹27,570</strong> liquid headroom remaining
+          </span>
+</div>
+<!-- Action Pills Grid -->
+<div class="grid grid-cols-3 gap-2.5 relative z-10">
+<button class="flex items-center justify-center gap-1.5 h-10 px-3 bg-blue-600 hover:bg-blue-500 text-white rounded-xl font-medium text-xs shadow-lg shadow-blue-600/20 active:scale-95 transition-all">
+<span class="material-symbols-outlined text-[17px]">add</span>
+<span class="font-semibold">Add</span>
+</button>
+<button class="flex items-center justify-center gap-1.5 h-10 px-3 bg-[#0f1118] hover:bg-white/[0.06] border border-white/[0.08] text-slate-200 rounded-xl font-medium text-xs active:scale-95 transition-all">
+<span class="material-symbols-outlined text-[17px] text-slate-400">swap_horiz</span>
+<span class="font-semibold">Transfer</span>
+</button>
+<button class="flex items-center justify-center gap-1.5 h-10 px-3 bg-[#0f1118] hover:bg-white/[0.06] border border-white/[0.08] text-slate-200 rounded-xl font-medium text-xs active:scale-95 transition-all">
+<span class="material-symbols-outlined text-[17px] text-slate-400">bolt</span>
+<span class="font-semibold">Insights</span>
+</button>
+</div>
+</section>
+<!-- 2. October Spend Tracker Card -->
+<section class="w-full bg-[#13151f] border border-white/[0.08] rounded-2xl p-5 shadow-lg">
+<div class="flex items-center justify-between mb-3">
+<span class="text-xs font-semibold tracking-wider text-slate-400 uppercase">October Spend</span>
+<span class="px-2.5 py-0.5 rounded-full bg-white/[0.06] border border-white/[0.06] text-xs font-semibold text-slate-200 font-['Space_Grotesk']">
+            77% of cap
+          </span>
+</div>
+<div class="flex items-baseline justify-between mb-3">
+<div class="flex items-baseline gap-1.5">
+<span class="font-['Space_Grotesk'] text-2xl font-bold text-white tracking-tight">₹92,430</span>
+<span class="text-xs text-slate-400 font-medium">spent</span>
+</div>
+<div class="text-xs text-slate-400">
+            of <span class="font-['Space_Grotesk'] text-sm font-semibold text-slate-200">₹1,20,000</span> cap
+          </div>
+</div>
+<!-- Gradient Progress Bar -->
+<div class="w-full h-2 rounded-full bg-[#090a0f] overflow-hidden p-0.5 mb-3 border border-white/[0.04]">
+<div class="h-full bg-gradient-to-r from-[#4edea3] to-blue-500 rounded-full transition-all duration-700" style="width: 77%;"></div>
+</div>
+<!-- Safe Spend Pacing Meta -->
+<div class="flex items-center justify-between pt-1 text-xs">
+<div class="flex items-center gap-1 text-slate-200">
+<span class="material-symbols-outlined text-[16px] text-blue-400">bolt</span>
+<span><strong class="font-semibold text-white font-['Space_Grotesk']">₹3,938</strong> / day safe spend</span>
+</div>
+<div class="flex items-center gap-1 text-slate-400">
+<span class="material-symbols-outlined text-[15px]">schedule</span>
+<span>7 days left</span>
+</div>
+</div>
+</section>
+<!-- 3. Connected Accounts Bento Module (2x2) -->
+<section class="w-full">
+<div class="flex items-center justify-between mb-2.5 px-0.5">
+<h2 class="text-xs font-semibold uppercase tracking-wider text-slate-400">Connected Accounts</h2>
+<button class="text-xs font-semibold text-blue-400 hover:text-blue-300 transition-colors flex items-center gap-0.5">
+            Manage <span class="material-symbols-outlined text-[14px]">chevron_right</span>
+</button>
+</div>
+<div class="grid grid-cols-2 gap-3">
+<!-- Card 1: Checking -->
+<div class="bg-[#13151f] border border-white/[0.08] rounded-2xl p-4 flex flex-col justify-between shadow-sm hover:border-white/20 transition-all">
+<div class="flex items-start justify-between mb-4">
+<div class="w-8 h-8 rounded-xl bg-blue-500/10 border border-blue-500/20 flex items-center justify-center text-blue-400">
+<span class="material-symbols-outlined text-[18px]">account_balance</span>
+</div>
+<span class="text-[11px] font-semibold text-slate-400 uppercase tracking-wider">Checking</span>
+</div>
+<div>
+<div class="text-xs font-medium text-slate-300 truncate mb-1">HDFC Infinia</div>
+<div class="font-['Space_Grotesk'] text-base font-bold text-white tracking-tight">₹4,85,210</div>
+</div>
+</div>
+<!-- Card 2: Equities -->
+<div class="bg-[#13151f] border border-white/[0.08] rounded-2xl p-4 flex flex-col justify-between shadow-sm hover:border-white/20 transition-all">
+<div class="flex items-start justify-between mb-4">
+<div class="w-8 h-8 rounded-xl bg-[#4edea3]/10 border border-[#4edea3]/20 flex items-center justify-center text-[#4edea3]">
+<span class="material-symbols-outlined text-[18px]">show_chart</span>
+</div>
+<span class="px-1.5 py-0.5 rounded-full bg-[#4edea3]/10 border border-[#4edea3]/20 text-[10px] font-bold text-[#4edea3] font-['Space_Grotesk']">+14.2%</span>
+</div>
+<div>
+<div class="text-xs font-medium text-slate-300 truncate mb-1">Zerodha Equity</div>
+<div class="font-['Space_Grotesk'] text-base font-bold text-white tracking-tight">₹11,68,450</div>
+</div>
+</div>
+<!-- Card 3: Reserves -->
+<div class="bg-[#13151f] border border-white/[0.08] rounded-2xl p-4 flex flex-col justify-between shadow-sm hover:border-white/20 transition-all">
+<div class="flex items-start justify-between mb-4">
+<div class="w-8 h-8 rounded-xl bg-white/[0.06] border border-white/[0.08] flex items-center justify-center text-slate-300">
+<span class="material-symbols-outlined text-[18px]">lock</span>
+</div>
+<span class="text-[11px] font-semibold text-slate-400 uppercase tracking-wider">Reserves</span>
+</div>
+<div>
+<div class="text-xs font-medium text-slate-300 truncate mb-1">ICICI Fixed</div>
+<div class="font-['Space_Grotesk'] text-base font-bold text-white tracking-tight">₹2,42,180</div>
+</div>
+</div>
+<!-- Card 4: Cards Balance -->
+<div class="bg-[#13151f] border border-white/[0.08] rounded-2xl p-4 flex flex-col justify-between shadow-sm hover:border-white/20 transition-all">
+<div class="flex items-start justify-between mb-4">
+<div class="w-8 h-8 rounded-xl bg-red-500/10 border border-red-500/20 flex items-center justify-center text-red-400">
+<span class="material-symbols-outlined text-[18px]">credit_card</span>
+</div>
+<span class="text-[10px] font-semibold text-red-400 px-1.5 py-0.5 rounded-full bg-red-500/10 border border-red-500/20 font-['Space_Grotesk']">Due in 12d</span>
+</div>
+<div>
+<div class="text-xs font-medium text-slate-300 truncate mb-1">Cards Balance</div>
+<div class="font-['Space_Grotesk'] text-base font-bold text-red-400 tracking-tight">-₹2,75,440</div>
+</div>
+</div>
+</div>
+</section>
+<!-- 4. Recent Activity Ledger -->
+<section class="w-full bg-[#13151f] border border-white/[0.08] rounded-2xl p-4 shadow-lg">
+<div class="flex items-center justify-between mb-2 px-1 pt-1">
+<h2 class="text-xs font-semibold uppercase tracking-wider text-slate-400">Recent Activity</h2>
+<button class="text-xs font-semibold text-blue-400 hover:text-blue-300 transition-colors flex items-center gap-0.5">
+            View All <span class="material-symbols-outlined text-[14px]">arrow_forward</span>
+</button>
+</div>
+<div class="flex flex-col divide-y divide-white/[0.05]">
+<!-- Item 1: Swiggy -->
+<div class="flex items-center justify-between py-3 px-1 hover:bg-white/[0.03] rounded-xl transition-colors cursor-pointer">
+<div class="flex items-center gap-3 min-w-0">
+<div class="w-9 h-9 rounded-full bg-orange-500/15 border border-orange-500/25 flex items-center justify-center flex-shrink-0 text-orange-400">
+<span class="material-symbols-outlined text-[18px]">restaurant</span>
+</div>
+<div class="flex flex-col min-w-0">
+<span class="text-sm font-semibold text-white truncate">Swiggy Delivery</span>
+<span class="text-xs text-slate-400 truncate">Food &amp; Dining • Today, 14:15</span>
+</div>
+</div>
+<div class="font-['Space_Grotesk'] text-sm font-bold text-white whitespace-nowrap pl-3">
+              -₹640.00
+            </div>
+</div>
+<!-- Item 2: Retainer Wire -->
+<div class="flex items-center justify-between py-3 px-1 hover:bg-white/[0.03] rounded-xl transition-colors cursor-pointer">
+<div class="flex items-center gap-3 min-w-0">
+<div class="w-9 h-9 rounded-full bg-[#4edea3]/15 border border-[#4edea3]/30 flex items-center justify-center flex-shrink-0 text-[#4edea3]">
+<span class="material-symbols-outlined text-[18px]">arrow_downward</span>
+</div>
+<div class="flex flex-col min-w-0">
+<span class="text-sm font-semibold text-white truncate">Client Retainer Wire</span>
+<span class="text-xs text-slate-400 truncate">Income • Yesterday</span>
+</div>
+</div>
+<div class="font-['Space_Grotesk'] text-sm font-bold text-[#4edea3] whitespace-nowrap pl-3">
+              +₹65,000.00
+            </div>
+</div>
+<!-- Item 3: Zerodha SIP -->
+<div class="flex items-center justify-between py-3 px-1 hover:bg-white/[0.03] rounded-xl transition-colors cursor-pointer">
+<div class="flex items-center gap-3 min-w-0">
+<div class="w-9 h-9 rounded-full bg-indigo-500/15 border border-indigo-500/25 flex items-center justify-center flex-shrink-0 text-indigo-400">
+<span class="material-symbols-outlined text-[18px]">insights</span>
+</div>
+<div class="flex flex-col min-w-0">
+<span class="text-sm font-semibold text-white truncate">Zerodha SIP</span>
+<span class="text-xs text-slate-400 truncate">Investments • Oct 23</span>
+</div>
+</div>
+<div class="font-['Space_Grotesk'] text-sm font-bold text-white whitespace-nowrap pl-3">
+              -₹25,000.00
+            </div>
+</div>
+<!-- Item 4: Blinkit Groceries -->
+<div class="flex items-center justify-between py-3 px-1 hover:bg-white/[0.03] rounded-xl transition-colors cursor-pointer">
+<div class="flex items-center gap-3 min-w-0">
+<div class="w-9 h-9 rounded-full bg-amber-500/15 border border-amber-500/25 flex items-center justify-center flex-shrink-0 text-amber-400">
+<span class="material-symbols-outlined text-[18px]">shopping_basket</span>
+</div>
+<div class="flex flex-col min-w-0">
+<span class="text-sm font-semibold text-white truncate">Blinkit Groceries</span>
+<span class="text-xs text-slate-400 truncate">Groceries • Oct 22</span>
+</div>
+</div>
+<div class="font-['Space_Grotesk'] text-sm font-bold text-white whitespace-nowrap pl-3">
+              -₹1,491.00
+            </div>
+</div>
+</div>
+</section>
+<!-- 5. KYROS COPILOT Trajectory Card -->
+<section class="w-full bg-[#13151f] border border-blue-500/30 rounded-2xl p-4 shadow-lg relative overflow-hidden">
+<div class="absolute -right-6 -bottom-6 w-24 h-24 bg-blue-500/10 rounded-full blur-xl pointer-events-none"></div>
+<div class="flex items-start gap-3 relative z-10">
+<div class="w-9 h-9 rounded-xl bg-blue-600/20 border border-blue-500/40 flex items-center justify-center flex-shrink-0 text-blue-400 shadow-sm">
+<span class="material-symbols-outlined text-[20px]" style="font-variation-settings: 'FILL' 1;">auto_awesome</span>
+</div>
+<div class="flex-1 min-w-0">
+<div class="flex items-center gap-1.5 mb-1">
+<span class="text-xs font-bold text-blue-400 uppercase tracking-wider">KYROS COPILOT</span>
+<span class="w-1 h-1 rounded-full bg-blue-400"></span>
+<span class="text-xs text-slate-400 font-medium">Trajectory</span>
+</div>
+<p class="text-xs text-slate-300 leading-relaxed">
+              You're pacing <strong class="font-semibold text-[#4edea3]">14% ahead</strong> of last month. Steady spending will reach your <span class="font-semibold text-white font-['Space_Grotesk']">₹3,00,000</span> year-end surplus goal.
+            </p>
+</div>
+</div>
+</section>
+</div>
+</main>
+<!-- Persistent Bottom Navigation Bar -->
+<nav class="fixed bottom-0 inset-x-0 z-50 pb-safe bg-[#090a0f]/95 backdrop-blur-xl border-t border-white/[0.08]" data-active-classes="text-[#4edea3] font-semibold">
+<div class="flex justify-around items-center h-16 px-2">
+<a aria-current="page" class="flex-1 flex flex-col items-center justify-center h-12 min-w-[44px] transition-all group text-[#4edea3] font-semibold" data-path="home" href="#">
+<span class="material-symbols-outlined text-[23px] group-hover:scale-105 transition-transform">dashboard</span>
+<span class="text-[11px] tracking-tight mt-0.5 font-medium">Home</span>
+</a>
+<a class="flex-1 flex flex-col items-center justify-center h-12 min-w-[44px] text-slate-400 hover:text-white transition-all group" data-path="activity" href="#">
+<span class="material-symbols-outlined text-[23px] group-hover:scale-105 transition-transform">receipt_long</span>
+<span class="text-[11px] tracking-tight mt-0.5 font-medium">Activity</span>
+</a>
+<a class="flex-1 flex flex-col items-center justify-center h-12 min-w-[44px] text-slate-400 hover:text-white transition-all group" data-path="budgets" href="#">
+<span class="material-symbols-outlined text-[23px] group-hover:scale-105 transition-transform">pie_chart</span>
+<span class="text-[11px] tracking-tight mt-0.5 font-medium">Budgets</span>
+</a>
+<a class="flex-1 flex flex-col items-center justify-center h-12 min-w-[44px] text-slate-400 hover:text-white transition-all group" data-path="accounts" href="#">
+<span class="material-symbols-outlined text-[23px] group-hover:scale-105 transition-transform">account_balance_wallet</span>
+<span class="text-[11px] tracking-tight mt-0.5 font-medium">Accounts</span>
+</a>
+</div>
+</nav>
+</body></html>

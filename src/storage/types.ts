@@ -53,6 +53,8 @@ export interface Transaction {
   description: string | null;
   /** Category this transaction is assigned to; must match `type`. */
   categoryId: number;
+  accountId?: number | null;
+  notes?: string | null;
   /** Creation timestamp in milliseconds since epoch, used for stable ordering. */
   createdAt: number;
   updatedAt?: number;
@@ -65,6 +67,8 @@ export interface NewTransactionInput {
   description?: unknown;
   /** Required by the storage layer, which also checks existence and type. */
   categoryId?: unknown;
+  accountId?: unknown;
+  notes?: unknown;
 }
 
 export interface ValidatedNewTransaction {
@@ -74,7 +78,7 @@ export interface ValidatedNewTransaction {
   description: string | null;
 }
 
-export type ValidationField = 'type' | 'amountMinor' | 'date' | 'description' | 'categoryId';
+export type ValidationField = 'type' | 'amountMinor' | 'date' | 'description' | 'categoryId' | 'accountId' | 'notes';
 
 export interface ValidationError {
   field: ValidationField;
@@ -255,7 +259,36 @@ export interface BudgetStorage {
   deleteBudget(id: number): Promise<void>;
 }
 
-export type TombstoneEntityType = 'transaction' | 'category' | 'budget' | 'recurring' | 'goal';
+export type AccountKind = 'liquid' | 'investment' | 'credit' | 'cash' | 'reserve';
+export interface Account {
+  id: number;
+  name: string;
+  institution: string;
+  kind: AccountKind;
+  openingBalanceMinor: number;
+  openingDate: string;
+  creditLimitMinor: number | null;
+  dueDate: string | null;
+  autoDebit: boolean | null;
+  maskedNumber: string | null;
+  subtitle: string | null;
+  institutionInitials: string | null;
+  institutionColor: string | null;
+  sortOrder: number;
+  lastSyncedAt: number | null;
+  createdAt: number;
+  updatedAt: number;
+}
+export type NewAccountInput = Pick<Account, 'name' | 'institution' | 'kind' | 'openingBalanceMinor' | 'openingDate'> & Partial<Omit<Account, 'id' | 'name' | 'institution' | 'kind' | 'openingBalanceMinor' | 'openingDate' | 'createdAt' | 'updatedAt'>>;
+export interface AccountStorage {
+  initialize(): Promise<void>;
+  listAccounts(): Promise<Account[]>;
+  addAccount(input: NewAccountInput): Promise<Account>;
+  updateAccount(id: number, input: Partial<NewAccountInput>): Promise<Account>;
+  deleteAccount(id: number): Promise<void>;
+}
+
+export type TombstoneEntityType = 'transaction' | 'category' | 'budget' | 'recurring' | 'goal' | 'account';
 
 export interface TombstoneRecord {
   id: number;
@@ -270,6 +303,7 @@ export interface BudgetRecord extends Budget {
 }
 
 export interface SyncChanges {
+  accounts?: Account[];
   transactions: Transaction[];
   categories: Category[];
   budgets: BudgetRecord[];
@@ -296,6 +330,7 @@ export interface SyncEntityCounts {
 }
 
 export interface SyncReconciliationResult {
+  accounts: SyncEntityCounts;
   transactions: SyncEntityCounts;
   categories: SyncEntityCounts;
   budgets: SyncEntityCounts;
@@ -326,6 +361,7 @@ export interface SyncStorage {
     entityId: number
   ): Promise<TombstoneRecord | null>;
   getSyncInfo(): Promise<SyncStorageInfo>;
+  listChangedAccounts(sinceTimestamp: number): Promise<Account[]>;
   listChangedTransactions(sinceTimestamp: number): Promise<Transaction[]>;
   listChangedCategories(sinceTimestamp: number): Promise<Category[]>;
   listChangedBudgets(sinceTimestamp: number): Promise<BudgetRecord[]>;
@@ -351,6 +387,8 @@ export interface BackupCategory {
 }
 
 export interface BackupTransaction {
+  accountId?: number | null;
+  notes?: string | null;
   id: number;
   type: TransactionType;
   amountMinor: MinorUnits;
@@ -426,6 +464,7 @@ export interface BackupTombstone {
 }
 
 export interface KyrosBackupDataV2 extends KyrosBackupData {
+  accounts?: Account[];
   categories: BackupCategoryV2[];
   transactions: BackupTransactionV2[];
   budgets: BackupBudgetV2[];

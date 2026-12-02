@@ -50,7 +50,7 @@ export interface ThemeColors {
  *   `errorBackground`/`subtleRed` (5.67:1) where the lighter spec red failed.
  */
 export const lightColors: ThemeColors = {
-  background: '#F8FAFC',
+  background: '#F8F9FA',
   surface: '#FFFFFF',
   surfaceElevated: '#FFFFFF',
   textPrimary: '#0F172A',
@@ -81,12 +81,12 @@ export const lightColors: ThemeColors = {
  */
 export const darkColors: ThemeColors = {
   background: '#000000',
-  surface: '#111315',
-  surfaceElevated: '#1D2126',
+  surface: '#13151F',
+  surfaceElevated: '#1E2230',
   textPrimary: '#F8FAFC',
   textSecondary: '#C0CAD5',
   border: '#66717F',
-  primary: '#60A5FA',
+  primary: '#4EDEA3',
   expense: '#F87171',
   income: '#4ADE80',
   warning: '#FBBF24',
@@ -149,16 +149,19 @@ export const radius = {
   sm: 8,
   md: 12,
   lg: 16,
+  xl: 20,
   pill: 999,
 } as const;
 
 export const fontSize = {
+  micro: 11,
   caption: 12,
   small: 13,
   body: 16,
   label: 15,
   heading: 20,
   title: 26,
+  metric: 32,
 } as const;
 
 /**
@@ -175,4 +178,26 @@ export const elevation = {
   shadowOpacity: 0.08,
   shadowRadius: 6,
   elevation: 3,
+} as const;
+
+/** Shared text weights for labels, headings and metrics. */
+export const fontWeight = { regular: '400', medium: '500', semibold: '600', bold: '700' } as const;
+
+/** Values taken from the supplied screen exports; semantic colors above remain accessible. */
+export const designColors = {
+  light: { canvas: '#F8F9FA', card: '#FFFFFF', inset: '#F1F5F9', text: '#0F172A', muted: '#64748B', border: 'rgba(0,0,0,0.08)', action: '#2563EB', growth: '#10B981', loss: '#EF4444' },
+  dark: { canvas: '#090A0F', card: '#13151F', inset: '#0F1118', text: '#F1F5F9', muted: '#94A3B8', border: 'rgba(255,255,255,0.08)', action: '#3B82F6', growth: '#4EDEA3', loss: '#F87171' },
+} as const;
+
+export const tokens = {
+  spacing: { ...spacing, section: 20, gutter: 16 },
+  radii: { ...radius, card: 16, smallCard: 12 },
+  type: {
+    labelSmall: { fontSize: 11, lineHeight: 14, fontFamily: 'Inter-600', letterSpacing: 0.44 },
+    label: { fontSize: 12, lineHeight: 16, fontFamily: 'Inter-600', letterSpacing: 0.24 },
+    body: { fontSize: 14, lineHeight: 22, fontFamily: 'Inter-400' },
+    headline: { fontSize: 20, lineHeight: 28, fontFamily: 'SpaceGrotesk-600', letterSpacing: -0.4 },
+    metric: { fontSize: 32, lineHeight: 40, fontFamily: 'SpaceGrotesk-700', letterSpacing: -0.96 },
+  },
+  shadow: { card: elevation, darkHeader: { shadowColor: '#000000', shadowOffset: { width: 0, height: 2 }, shadowOpacity: 0.6, shadowRadius: 12, elevation: 4 } },
 } as const;

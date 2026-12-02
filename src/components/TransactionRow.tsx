@@ -5,7 +5,7 @@ import { formatDisplayDate } from '../lib/dates';
 import { formatMinorUnits } from '../lib/money';
 import type { Transaction } from '../storage';
 import { useTheme, useThemedStyles } from '../theme/ThemeContext';
-import { type ThemeColors, elevation, fontSize, radius, spacing } from '../theme/theme';
+import { type ThemeColors, fontSize, radius, spacing } from '../theme/theme';
 
 const TransactionRow = memo(function TransactionRow({
   transaction,
@@ -85,13 +85,13 @@ export default TransactionRow;
 const createStyles = (colors: ThemeColors) => StyleSheet.create({
   card: {
     flexDirection: 'row',
-    alignItems: 'flex-start',
+    alignItems: 'center',
     backgroundColor: colors.surface,
-    borderRadius: radius.md,
+    borderRadius: radius.lg,
     borderWidth: 1,
     borderColor: colors.border,
     padding: spacing.md,
-    ...elevation,
+
   },
   info: {
     flex: 1,
@@ -103,7 +103,7 @@ const createStyles = (colors: ThemeColors) => StyleSheet.create({
     paddingHorizontal: spacing.sm,
     paddingVertical: spacing.xs,
     borderRadius: radius.sm,
-    backgroundColor: colors.background,
+    backgroundColor: colors.subtleGreen,
   },
   badgeText: {
     fontSize: fontSize.caption,
@@ -116,11 +116,11 @@ const createStyles = (colors: ThemeColors) => StyleSheet.create({
     flex: 1,
   },
   amount: {
-    fontSize: fontSize.heading,
+    fontSize: fontSize.body,
     fontWeight: '700',
   },
   amountIncome: { color: colors.income },
-  amountExpense: { color: colors.expense },
+  amountExpense: { color: colors.textPrimary },
   date: {
     marginTop: spacing.xs,
     fontSize: fontSize.small,

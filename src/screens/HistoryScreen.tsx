@@ -16,8 +16,12 @@ import {
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { Icon } from '../components/Icon';
 import EditTransactionModal from '../components/EditTransactionModal';
-import ScreenHeader from '../components/ScreenHeader';
+import { AppHeader, Card, CurrencyAmount, ProgressBar } from '../components/DesignSystem';
+import { currentMonthBounds } from '../lib/dates';
+import { designColors } from '../theme/theme';
+import { summarizeTransactions } from '../lib/summaries';
 import {
   EmptyState,
   ErrorBanner,
@@ -81,7 +85,16 @@ export default function HistoryScreen() {
   const navigation = useNavigation<Navigation>();
   const styles = useThemedStyles(createStyles);
   const insets = useSafeAreaInsets();
-  const { colors } = useTheme();
+  const { colors, isDark } = useTheme();
+  const design = designColors[isDark ? 'dark' : 'light'];
+  const [showFilters, setShowFilters] = useState(false);
+  const month = currentMonthBounds(new Date());
+  const monthSummary = summarizeTransactions(transactions, categories, month.dateFrom, month.dateTo);
+  const monthOutflow = monthSummary.periodExpenseMinor;
+  const previousMonth = currentMonthBounds(new Date(new Date().getFullYear(), new Date().getMonth() - 1, 1));
+  const previousOutflow = summarizeTransactions(transactions, categories, previousMonth.dateFrom, previousMonth.dateTo).periodExpenseMinor;
+  const change = previousOutflow ? ((monthOutflow - previousOutflow) / previousOutflow * 100).toFixed(1) : null;
+  const segmentColors = [design.action, design.growth, '#64748B', '#D97706', '#8B5CF6'];
   const [refreshing, setRefreshing] = useState(false);
   const [filters, setFilters] = useState<TransactionFilters>({});
   const [query, setQuery] = useState('');
@@ -211,14 +224,14 @@ export default function HistoryScreen() {
         <TextInput
           value={query}
           onChangeText={setQuery}
-          placeholder="Search notes, category, or amount"
+          placeholder={`Search ${transactions.length} transactions...`}
           placeholderTextColor={colors.textSecondary}
           autoCapitalize="none"
           autoCorrect={false}
           returnKeyType="search"
           accessibilityLabel="Search transactions"
           accessibilityHint="Filters history by description, category name, or amount"
-          style={styles.searchInput}
+          style={[{ fontFamily: 'Inter-400' }, styles.searchInput]}
         />
         {query.length > 0 ? (
           <Pressable
@@ -230,7 +243,7 @@ export default function HistoryScreen() {
               pressed ? styles.pressed : null,
             ]}
           >
-            <Text style={styles.clearSearchText}>✕</Text>
+            <Icon name="close" color={colors.textSecondary} size={20} />
           </Pressable>
         ) : null}
       </View>
@@ -263,10 +276,10 @@ export default function HistoryScreen() {
                 ]}
               >
                 <Text
-                  style={[
+                  style={[{ fontFamily: 'Inter-400' }, [
                     styles.tagText,
                     selected ? styles.tagTextSelected : null,
-                  ]}
+                  ]]}
                   numberOfLines={1}
                 >
                   {tag}
@@ -277,19 +290,31 @@ export default function HistoryScreen() {
         </ScrollView>
       ) : null}
 
-      <TransactionFiltersBar
+      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ paddingHorizontal: 16, gap: 8, paddingBottom: 8 }}>
+        {[
+          { label: `All ${transactions.length}`, onPress: () => setFilters({}), selected: !hasActiveFilters(filters) },
+          { label: 'This Month', onPress: () => setFilters(month), selected: filters.dateFrom === month.dateFrom && filters.dateTo === month.dateTo },
+          { label: 'Inflow', onPress: () => setFilters({ type: 'income' }), selected: filters.type === 'income' },
+          { label: 'Outflow', onPress: () => setFilters({ type: 'expense' }), selected: filters.type === 'expense' },
+          { label: 'Filters', onPress: () => setShowFilters(!showFilters), selected: showFilters },
+        ].map(chip => <Pressable key={chip.label} onPress={chip.onPress} accessibilityRole="button" accessibilityState={{ selected: chip.selected }} style={[styles.quickChip, { justifyContent: 'center', paddingHorizontal: 14, borderRadius: 24, backgroundColor: chip.selected ? design.text : design.inset }]}><Text style={[{ fontFamily: 'Inter-400' }, { color: chip.selected ? design.canvas : design.text, fontSize: 12, fontFamily: 'Inter-600' }]}>{chip.label}</Text></Pressable>)}
+      </ScrollView>
+      <Card style={{ marginHorizontal: 16, marginTop: 8, marginBottom: 8 }}>
+        <Text style={[{ fontFamily: 'Inter-400' }, { color: design.muted, fontSize: 11, fontFamily: 'Inter-700', letterSpacing: 0.5 }]}>{new Date().toLocaleString('en-IN', { month: 'long' }).toUpperCase()} OUTFLOW</Text>
+        <CurrencyAmount amountMinor={monthOutflow} style={{ marginTop: 10 }} />
+        <Text style={[{ fontFamily: 'Inter-400' }, { color: design.muted, marginTop: 8, fontSize: 12 }]}>{new Date(new Date().getFullYear(), new Date().getMonth() + 1, 0).getDate()} days{change !== null ? ` · ${Number(change) > 0 ? '+' : ''}${change}% vs last month` : ''}</Text>
+        <View style={{ marginTop: 16 }}><ProgressBar value={monthOutflow ? 1 : 0} segments={monthSummary.expenseByCategory.map((item, index) => ({ value: item.amountMinor / monthOutflow, color: segmentColors[index % segmentColors.length] }))} /></View>
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 12, marginTop: 12 }}>{monthSummary.expenseByCategory.map((item, index) => <Text key={item.categoryId} style={[{ fontFamily: 'Inter-400' }, { color: design.muted, fontSize: 12 }]}><Text style={[{ fontFamily: 'Inter-400' }, { color: segmentColors[index % segmentColors.length] }]}>● </Text>{item.categoryName} {Math.round(item.amountMinor / monthOutflow * 100)}%</Text>)}</View>
+      </Card>
+      {showFilters ? <TransactionFiltersBar
         categories={categories}
         value={filters}
         onChange={setFilters}
         onClear={clearFilters}
         active={hasActiveFilters(filters)}
-      />
+      /> : null}
 
-      {visible.length > 0 ? (
-        <Text style={styles.sectionTitle} accessibilityRole="header">
-          Entries
-        </Text>
-      ) : null}
+
     </View>
   );
 
@@ -299,16 +324,16 @@ export default function HistoryScreen() {
       accessible
       accessibilityLabel="No transactions match the current search and filters"
     >
-      <Text style={styles.stateTitle} accessibilityRole="header">
+      <Text style={[{ fontFamily: 'Inter-400' }, styles.stateTitle]} accessibilityRole="header">
         No matches
       </Text>
-      <Text style={styles.stateText}>
+      <Text style={[{ fontFamily: 'Inter-400' }, styles.stateText]}>
         {searching
           ? 'No transactions match this search. Try a different word or hashtag, or clear the search to see all entries.'
           : 'No transactions match these filters. Try different filters or clear them to see all entries.'}
       </Text>
       {filterError ? (
-        <Text style={styles.filterError} accessibilityRole="alert">
+        <Text style={[{ fontFamily: 'Inter-400' }, styles.filterError]} accessibilityRole="alert">
           {filterError}
         </Text>
       ) : null}
@@ -318,7 +343,7 @@ export default function HistoryScreen() {
         accessibilityLabel="Clear search and filters"
         style={({ pressed }) => [styles.button, pressed ? styles.buttonPressed : null]}
       >
-        <Text style={styles.buttonText}>Clear search and filters</Text>
+        <Text style={[{ fontFamily: 'Inter-400' }, styles.buttonText]}>Clear search and filters</Text>
       </Pressable>
     </View>
   );
@@ -326,17 +351,8 @@ export default function HistoryScreen() {
   return (
     <View style={styles.screen}>
       <View style={[styles.header, { paddingTop: insets.top + spacing.md }]}>
-        <ScreenHeader
-          title="History"
-          subtitle={
-            status === 'ready'
-              ? active
-                ? `${visible.length} of ${transactions.length} entries · newest first`
-                : entryLabel(transactions.length)
-              : 'Your saved entries'
-          }
-          onSettingsPress={() => navigation.navigate('Settings')}
-        />
+        <AppHeader onProfilePress={() => navigation.navigate('Settings')} />
+
       </View>
 
       {status === 'loading' ? <LoadingView /> : null}
@@ -352,7 +368,7 @@ export default function HistoryScreen() {
           {actionError ? <ErrorBanner message={actionError} /> : null}
 
           {transactions.length === 0 ? (
-            <EmptyState onAdd={() => navigation.navigate('Add')} />
+            <EmptyState onAdd={() => navigation.navigate('AddTransaction')} />
           ) : (
             <TransactionList
               transactions={visible}
@@ -380,6 +396,7 @@ export default function HistoryScreen() {
 
 const createStyles = (colors: ThemeColors) =>
   StyleSheet.create({
+    quickChip: { ...touchTargetStyle },
     screen: {
       flex: 1,
       backgroundColor: colors.background,
@@ -407,7 +424,7 @@ const createStyles = (colors: ThemeColors) =>
       borderWidth: 1,
       borderColor: colors.border,
       borderRadius: radius.md,
-      backgroundColor: colors.surface,
+      backgroundColor: colors.surfaceElevated,
       paddingHorizontal: spacing.md,
       fontSize: fontSize.body,
       color: colors.textPrimary,
@@ -416,8 +433,10 @@ const createStyles = (colors: ThemeColors) =>
       ...responsivePageWidthStyle,
       paddingHorizontal: spacing.md,
       marginBottom: spacing.sm,
-      fontSize: fontSize.heading,
-      fontWeight: '700',
+      fontSize: fontSize.small,
+      fontFamily: 'Inter-700',
+      textTransform: 'uppercase',
+      letterSpacing: 0.5,
       color: colors.text,
     },
     clearSearchButton: {
@@ -429,11 +448,6 @@ const createStyles = (colors: ThemeColors) =>
       borderColor: colors.border,
       borderRadius: radius.md,
       backgroundColor: colors.surface,
-    },
-    clearSearchText: {
-      fontSize: fontSize.body,
-      fontWeight: '700',
-      color: colors.textSecondary,
     },
     tagScroll: {
       ...responsivePageWidthStyle,
@@ -462,7 +476,7 @@ const createStyles = (colors: ThemeColors) =>
     },
     tagText: {
       fontSize: fontSize.small,
-      fontWeight: '600',
+      fontFamily: 'Inter-600',
       color: colors.textSecondary,
     },
     tagTextSelected: {
@@ -481,7 +495,7 @@ const createStyles = (colors: ThemeColors) =>
     stateTitle: {
       marginTop: spacing.md,
       fontSize: fontSize.heading,
-      fontWeight: '700',
+      fontFamily: 'Inter-700',
       color: colors.textPrimary,
       textAlign: 'center',
     },
@@ -513,6 +527,6 @@ const createStyles = (colors: ThemeColors) =>
     buttonText: {
       color: colors.onPrimary,
       fontSize: fontSize.body,
-      fontWeight: '700',
+      fontFamily: 'Inter-700',
     },
   });

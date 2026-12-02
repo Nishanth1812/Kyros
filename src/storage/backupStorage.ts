@@ -1,3 +1,4 @@
+import { ACCOUNT_COLUMNS, rowToAccount, accountValues, type AccountRow } from './accountStorage';
 import packageJson from '../../package.json';
 import { validateBackupPayloadWithMeta } from './backupValidation';
 import { BUILTIN_CATEGORIES } from './schema';
@@ -33,6 +34,8 @@ interface TransactionRow {
   description: string | null;
   created_at: number;
   category_id: number;
+  account_id: number | null;
+  notes: string | null;
   updated_at: number | null;
 }
 
@@ -98,7 +101,7 @@ export async function exportBackupData(
     }));
 
     const transactionRows = await db.getAllAsync<TransactionRow>(
-      `SELECT id, type, amount_minor, date, description, created_at, category_id, updated_at
+      `SELECT id, type, amount_minor, date, description, created_at, category_id, updated_at, account_id, notes
        FROM transactions ORDER BY id ASC;`
     );
     const transactions: BackupTransactionV2[] = transactionRows.map((r) => ({
@@ -109,6 +112,8 @@ export async function exportBackupData(
       description: r.description,
       createdAt: r.created_at,
       categoryId: r.category_id,
+      accountId: r.account_id,
+      notes: r.notes,
       updatedAt: effectiveTimestamp(r.updated_at, r.created_at),
     }));
 
@@ -166,6 +171,7 @@ export async function exportBackupData(
       deletedAt: r.deleted_at,
     }));
 
+    const accounts = (await db.getAllAsync<AccountRow>(`SELECT ${ACCOUNT_COLUMNS} FROM accounts ORDER BY id`)).map(rowToAccount);
     return {
       meta: {
         version: 2,
@@ -173,6 +179,7 @@ export async function exportBackupData(
         exportedAt: new Date().toISOString(),
       },
       data: {
+        accounts,
         categories,
         transactions,
         budgets,
@@ -218,6 +225,7 @@ export async function restoreBackupData(
 ): Promise<RestoreResult> {
   const { backup: validated, sourceVersion } = validateBackupPayloadWithMeta(rawBackup);
   const { categories, transactions, budgets, recurring, goals, tombstones } = validated.data;
+  const accounts = validated.data.accounts ?? [];
   const now = Date.now();
 
   const performRestore = async (tx: SQLiteDatabaseLike) => {
@@ -227,6 +235,7 @@ export async function restoreBackupData(
     await tx.execAsync('DELETE FROM transactions;');
     await tx.execAsync('DELETE FROM recurring_transactions;');
     await tx.execAsync('DELETE FROM financial_goals;');
+    await tx.execAsync('DELETE FROM accounts;');
     await tx.execAsync('DELETE FROM categories;');
 
     // Insert categories with original IDs to maintain integrity.
@@ -246,11 +255,13 @@ export async function restoreBackupData(
       ]
     );
 
+    await insertInChunks(tx, `INSERT INTO accounts (${ACCOUNT_COLUMNS})`, `(${Array(17).fill('?').join(', ')})`, 17, accounts, accountValues);
+
     await insertInChunks(
       tx,
-      'INSERT INTO transactions (id, type, amount_minor, date, description, created_at, category_id, updated_at)',
-      '(?, ?, ?, ?, ?, ?, ?, ?)',
-      8,
+      'INSERT INTO transactions (id, type, amount_minor, date, description, created_at, category_id, updated_at, account_id, notes)',
+      '(?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
+      10,
       transactions,
       (record) => [
         record.id,
@@ -261,6 +272,8 @@ export async function restoreBackupData(
         record.createdAt,
         record.categoryId,
         record.updatedAt,
+        record.accountId ?? null,
+        record.notes ?? null,
       ]
     );
 

@@ -80,7 +80,7 @@ function styleRules(file: ts.SourceFile): Map<string, Map<string, string>> {
 const screen = parse('src/screens/HistoryScreen.tsx');
 const list = parse('src/components/TransactionList.tsx');
 
-describe('History FlatList source contract', () => {
+describe('History grouped list source contract', () => {
   it('puts search, hashtags and filters in the scrolling list header', () => {
     const transactionLists = findJsx(screen, 'TransactionList');
     expect(transactionLists).toHaveLength(1);
@@ -105,26 +105,23 @@ describe('History FlatList source contract', () => {
     findHeader(screen);
     expect(header?.initializer).toBeDefined();
     const headerText = header?.initializer?.getText(screen) ?? '';
-    for (const control of ['TransactionFiltersBar', 'Filter by hashtag', 'Search transactions', 'Entries']) {
+    for (const control of ['TransactionFiltersBar', 'Filter by hashtag', 'Search transactions']) {
       expect(headerText).toContain(control);
     }
     expect(findJsx(screen, 'TransactionFiltersBar')).toHaveLength(1);
   });
 
-  it('wires FlatList sizing and empty-state props', () => {
-    const flatLists = findJsx(list, 'FlatList');
+  it('wires grouped list sizing and empty-state props', () => {
+    const flatLists = findJsx(list, 'SectionList');
     expect(flatLists).toHaveLength(1);
     const props = flatLists[0];
 
-    expect(attribute(list, props, 'style')).toBe('styles.list');
-    expect(attribute(list, props, 'contentContainerStyle')).toBe('styles.content');
+    expect(attribute(list, props, 'contentContainerStyle')).toContain('flexGrow: 1');
     expect(attribute(list, props, 'ListHeaderComponent')).toBe('header');
     expect(attribute(list, props, 'ListEmptyComponent')).toBe('emptyComponent');
     expect(attribute(list, props, 'refreshControl')).toBeDefined();
 
-    const styles = styleRules(list);
-    expect(styles.get('list')?.get('flex')).toBe('1');
-    expect(styles.get('content')?.get('flexGrow')).toBe('1');
+    expect(attribute(list, props, 'sections')).toContain('groupActivityByDate');
   });
 
   it('keeps loading, error and empty states outside the list', () => {
@@ -134,6 +131,6 @@ describe('History FlatList source contract', () => {
     expect(attribute(screen, errors[0], 'onRetry')).toContain('refresh()');
     const emptyStates = findJsx(screen, 'EmptyState');
     expect(emptyStates).toHaveLength(1);
-    expect(attribute(screen, emptyStates[0], 'onAdd')).toContain("navigate('Add')");
+    expect(attribute(screen, emptyStates[0], 'onAdd')).toContain("navigate('AddTransaction')");
   });
 });

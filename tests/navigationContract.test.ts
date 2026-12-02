@@ -9,15 +9,17 @@ describe('Task 4 navigation contract', () => {
   it('keeps the four primary bottom tab destinations', () => {
     expect([...PRIMARY_TAB_ROUTES]).toEqual([
       'Dashboard',
-      'Add',
       'History',
       'Budgets',
+      'Accounts',
     ]);
   });
 
   it('registers every secondary destination on the root stack', () => {
     expect([...ROOT_STACK_ROUTES]).toEqual([
       'MainTabs',
+      'AddTransaction',
+      'TransactionDetail',
       'Analytics',
       'Settings',
       'Data',
@@ -37,3 +39,4 @@ describe('Task 4 navigation contract', () => {
     expect(ROOT_STACK_ROUTES).toContain('Data');
   });
 });
+

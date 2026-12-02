@@ -19,11 +19,13 @@ interface TransactionRow {
   description: string | null;
   created_at: number;
   category_id: number;
+  account_id: number | null;
+  notes: string | null;
   updated_at: number;
 }
 
 const TRANSACTION_COLUMNS =
-  'id, type, amount_minor, date, description, created_at, category_id, updated_at';
+  'id, type, amount_minor, date, description, created_at, category_id, updated_at, account_id, notes';
 
 function rowToTransaction(row: TransactionRow): Transaction {
   return {
@@ -33,6 +35,8 @@ function rowToTransaction(row: TransactionRow): Transaction {
     date: row.date,
     description: row.description ?? null,
     categoryId: row.category_id,
+    accountId: row.account_id,
+    notes: row.notes,
     createdAt: row.created_at,
     updatedAt: row.updated_at,
   };
@@ -67,6 +71,20 @@ async function assertCategoryMatches(
   }
 }
 
+function validateNotes(value: unknown): string | null {
+  if (value == null) return null;
+  if (typeof value !== 'string') throw new TransactionValidationError([{ field: 'notes', message: 'Notes must be a string.' }]);
+  return value.trim() || null;
+}
+
+async function validateAccount(db: SQLiteDatabaseLike, value: unknown): Promise<number | null> {
+  if (value == null) return null;
+  if (typeof value !== 'number' || !Number.isSafeInteger(value) || value <= 0 || !(await db.getFirstAsync('SELECT id FROM accounts WHERE id = ?', value))) {
+    throw new TransactionValidationError([{ field: 'accountId', message: 'Account does not exist or is invalid.' }]);
+  }
+  return value;
+}
+
 export function createTransactionStorage(db: SQLiteDatabaseLike): TransactionStorage {
   const syncStorage = createSyncStorage(db);
   const ensureInitialized = createInitGuard(() => initializeSchema(db));
@@ -98,18 +116,22 @@ export function createTransactionStorage(db: SQLiteDatabaseLike): TransactionSto
       return withAtomicTransaction(db, async (tx) => {
         await assertCategoryMatches(tx, type, categoryId);
 
+        const accountId = await validateAccount(tx, input.accountId);
+        const notes = validateNotes(input.notes);
         const createdAt = Date.now();
         const result = await tx.runAsync(
           `INSERT INTO transactions
-             (type, amount_minor, date, description, category_id, created_at, updated_at)
-           VALUES (?, ?, ?, ?, ?, ?, ?);`,
+             (type, amount_minor, date, description, category_id, created_at, updated_at, account_id, notes)
+           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?);`,
           type,
           amountMinor,
           date,
           description,
           categoryId,
           createdAt,
-          createdAt
+          createdAt,
+          accountId,
+          notes
         );
 
         return {
@@ -119,6 +141,8 @@ export function createTransactionStorage(db: SQLiteDatabaseLike): TransactionSto
           date,
           description,
           categoryId,
+          accountId,
+          notes,
           createdAt,
           updatedAt: createdAt,
         };
@@ -146,16 +170,20 @@ export function createTransactionStorage(db: SQLiteDatabaseLike): TransactionSto
           throw new Error(`Transaction ${id} does not exist.`);
         }
 
+        const accountId = input.accountId === undefined ? existing.accountId ?? null : await validateAccount(tx, input.accountId);
+        const notes = input.notes === undefined ? existing.notes ?? null : validateNotes(input.notes);
         const updatedAt = Math.max(Date.now(), (existing.updatedAt ?? existing.createdAt) + 1);
         await tx.runAsync(
           `UPDATE transactions
-           SET type = ?, amount_minor = ?, date = ?, description = ?, category_id = ?, updated_at = ?
+           SET type = ?, amount_minor = ?, date = ?, description = ?, category_id = ?, account_id = ?, notes = ?, updated_at = ?
            WHERE id = ?;`,
           type,
           amountMinor,
           date,
           description,
           categoryId,
+          accountId,
+          notes,
           updatedAt,
           id
         );
@@ -169,6 +197,8 @@ export function createTransactionStorage(db: SQLiteDatabaseLike): TransactionSto
           date,
           description,
           categoryId,
+          accountId,
+          notes,
           createdAt: existing.createdAt,
           updatedAt,
         };

@@ -1,3 +1,4 @@
+import { normalizeAccount, writeAccount } from './accountStorage';
 import {
   createSyncStorage,
   isTombstoneEntityType,
@@ -5,6 +6,7 @@ import {
 } from './syncStorage';
 import { withAtomicTransaction } from './transaction';
 import {
+  Account,
   BudgetRecord,
   Category,
   FinancialGoal,
@@ -30,6 +32,7 @@ const TOMBSTONE_DELETE_ORDER: ReadonlyArray<TombstoneEntityType> = [
   'recurring',
   'budget',
   'goal',
+  'account',
   'category',
 ];
 
@@ -61,6 +64,7 @@ function lastChanged(updatedAt: unknown, createdAt: number): number {
 }
 
 interface SyncStateCache {
+  accounts: Map<number, number>;
   tombstones: Map<string, number>;
   categories: Map<number, { type: TransactionType; updatedAt: number; isArchived: boolean }>;
   transactions: Map<number, number>;
@@ -75,7 +79,7 @@ function tombstoneKey(entityType: TombstoneEntityType, entityId: number): string
 }
 
 async function loadSyncStateCache(tx: SQLiteDatabaseLike): Promise<SyncStateCache> {
-  const [tombRows, catRows, txRows, budgetRows, goalRows, recurringRows] = await Promise.all([
+  const [tombRows, catRows, txRows, budgetRows, goalRows, recurringRows, accountRows] = await Promise.all([
     tx.getAllAsync<{ entity_type: string; entity_id: number; deleted_at: number }>(
       'SELECT entity_type, entity_id, deleted_at FROM deleted_tombstones;'
     ),
@@ -94,6 +98,7 @@ async function loadSyncStateCache(tx: SQLiteDatabaseLike): Promise<SyncStateCach
     tx.getAllAsync<{ id: number; created_at: number; updated_at: number }>(
       'SELECT id, created_at, updated_at FROM recurring_transactions;'
     ),
+    tx.getAllAsync<{ id: number; updated_at: number }>('SELECT id, updated_at FROM accounts;'),
   ]);
 
   const tombstones = new Map<string, number>();
@@ -138,6 +143,7 @@ async function loadSyncStateCache(tx: SQLiteDatabaseLike): Promise<SyncStateCach
   }
 
   return {
+    accounts: new Map(accountRows.map(row => [row.id, row.updated_at])),
     tombstones,
     categories,
     transactions,
@@ -191,7 +197,7 @@ export async function generateSyncDelta(
 
   return withAtomicTransaction(db, async (tx) => {
     const snapshot = createSyncStorage(tx, { initialized: true });
-    const [transactions, categories, budgets, goals, recurring, tombstones] =
+    const [transactions, categories, budgets, goals, recurring, tombstones, accounts] =
       await Promise.all([
         snapshot.listChangedTransactions(since),
         snapshot.listChangedCategories(since),
@@ -199,6 +205,7 @@ export async function generateSyncDelta(
         snapshot.listChangedGoals(since),
         snapshot.listChangedRecurring(since),
         snapshot.listTombstones(since),
+        snapshot.listChangedAccounts(since),
       ]);
 
     return {
@@ -206,6 +213,7 @@ export async function generateSyncDelta(
       clientTimestamp: Math.trunc(Date.now()),
       sinceTimestamp: since,
       changes: {
+        accounts,
         transactions,
         categories,
         budgets,
@@ -227,6 +235,14 @@ async function deleteEntity(
   counts: SyncEntityCounts
 ): Promise<void> {
   switch (entityType) {
+    case 'account': {
+      const localTs = cache.accounts.get(entityId);
+      if (localTs !== undefined && localTs <= deletedAt) {
+        await db.runAsync('DELETE FROM accounts WHERE id = ?;', entityId);
+        cache.accounts.delete(entityId); counts.deleted += 1;
+      } else if (localTs !== undefined) counts.skipped += 1;
+      break;
+    }
     case 'transaction': {
       const localTs = cache.transactions.get(entityId);
       if (localTs !== undefined && localTs <= deletedAt) {
@@ -375,6 +391,18 @@ async function applyCategory(
   }
 }
 
+async function applyAccount(db: SQLiteDatabaseLike, storage: SyncStorage, cache: SyncStateCache, account: Account, counts: SyncEntityCounts): Promise<void> {
+  let normalized: ReturnType<typeof normalizeAccount>;
+  try { normalized = normalizeAccount(account); } catch { counts.skipped++; return; }
+  if (!isPositiveInt(account.id) || !Number.isSafeInteger(account.id) || !isPositiveInt(account.createdAt) || !isPositiveInt(account.updatedAt) || !Number.isSafeInteger(account.createdAt) || !Number.isSafeInteger(account.updatedAt)) { counts.skipped++; return; }
+  const local = cache.accounts.get(account.id);
+  if ((local !== undefined && local >= account.updatedAt) || isBlockedByTombstone(cache, 'account', account.id, account.updatedAt)) { counts.skipped++; return; }
+  await writeAccount(db, { ...normalized, id: account.id, createdAt: account.createdAt, updatedAt: account.updatedAt });
+  cache.accounts.set(account.id, account.updatedAt);
+  if (local === undefined) counts.inserted++; else counts.updated++;
+  await resurrectIfNewer(storage, cache, 'account', account.id, account.updatedAt);
+}
+
 async function applyTransaction(
   db: SQLiteDatabaseLike,
   storage: SyncStorage,
@@ -390,6 +418,8 @@ async function applyTransaction(
     transaction.amountMinor > MAX_AMOUNT_MINOR_UNITS ||
     !isValidDate(transaction.date) ||
     !isPositiveInt(transaction.categoryId) ||
+    (transaction.accountId != null && (!isPositiveInt(transaction.accountId) || !Number.isSafeInteger(transaction.accountId))) ||
+    (transaction.notes != null && typeof transaction.notes !== 'string') ||
     (transaction.description !== null &&
       transaction.description !== undefined &&
       typeof transaction.description !== 'string')
@@ -430,13 +460,17 @@ async function applyTransaction(
     if (localTs !== undefined) {
       await db.runAsync(
         `UPDATE transactions
-         SET type = ?, amount_minor = ?, date = ?, description = ?, category_id = ?, updated_at = ?
+         SET type = ?, amount_minor = ?, date = ?, description = ?, category_id = ?, account_id = CASE WHEN ? THEN account_id ELSE ? END, notes = CASE WHEN ? THEN notes ELSE ? END, updated_at = ?
          WHERE id = ?;`,
         transaction.type,
         transaction.amountMinor,
         transaction.date,
         description,
         transaction.categoryId,
+        transaction.accountId === undefined ? 1 : 0,
+        transaction.accountId ?? null,
+        transaction.notes === undefined ? 1 : 0,
+        transaction.notes?.trim() || null,
         incomingTimestamp,
         transaction.id
       );
@@ -444,8 +478,8 @@ async function applyTransaction(
     } else {
       await db.runAsync(
         `INSERT INTO transactions
-           (id, type, amount_minor, date, description, created_at, category_id, updated_at)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?);`,
+           (id, type, amount_minor, date, description, created_at, category_id, updated_at, account_id, notes)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?);`,
         transaction.id,
         transaction.type,
         transaction.amountMinor,
@@ -453,7 +487,9 @@ async function applyTransaction(
         description,
         createdAt,
         transaction.categoryId,
-        incomingTimestamp
+        incomingTimestamp,
+        transaction.accountId ?? null,
+        transaction.notes?.trim() || null
       );
       counts.inserted += 1;
     }
@@ -773,6 +809,7 @@ export async function applySyncDelta(
       throw new Error(`Invalid sync delta: changes.${key} must be an array.`);
     }
   }
+  if (changes.accounts !== undefined && !Array.isArray(changes.accounts)) throw new Error('Invalid sync delta: changes.accounts must be an array.');
   if (!Array.isArray(delta.tombstones)) {
     throw new Error('Invalid sync delta: tombstones must be an array.');
   }
@@ -789,6 +826,7 @@ export async function applySyncDelta(
   await storage.initialize();
 
   const result: SyncReconciliationResult = {
+    accounts: emptyCounts(),
     transactions: emptyCounts(),
     categories: emptyCounts(),
     budgets: emptyCounts(),
@@ -803,6 +841,7 @@ export async function applySyncDelta(
     const txStorage = createSyncStorage(tx, { initialized: true });
     const cache = await loadSyncStateCache(tx);
     const countsByType: Record<TombstoneEntityType, SyncEntityCounts> = {
+      account: result.accounts,
       transaction: result.transactions,
       category: result.categories,
       budget: result.budgets,
@@ -833,6 +872,10 @@ export async function applySyncDelta(
           result.tombstonesApplied += 1;
         }
       }
+    }
+
+    for (const account of changes.accounts ?? []) {
+      await applyAccount(tx, txStorage, cache, account, result.accounts);
     }
 
     // Categories before children so foreign keys resolve.

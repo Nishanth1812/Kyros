@@ -1,12 +1,14 @@
 import { NativeModules } from 'react-native';
 
 import {
+  createAccountStorage,
   createBudgetStorage,
   createCategoryStorage,
   createGoalStorage,
   createRecurringStorage,
   createSyncStorage,
   createTransactionStorage,
+  type AccountStorage,
   type BudgetStorage,
   type CategoryStorage,
   type GoalStorage,
@@ -187,4 +189,17 @@ export function getSyncStorage(): Promise<SyncStorage> {
     });
   }
   return syncStoragePromise;
+}
+
+let accountStoragePromise: Promise<AccountStorage> | null = null;
+export function getAccountStorage(): Promise<AccountStorage> {
+  if (!accountStoragePromise) {
+    accountStoragePromise = (async () => {
+      await getTransactionStorage();
+      const storage = createAccountStorage(await getDatabase());
+      await storage.initialize();
+      return storage;
+    })().catch((error: unknown) => { accountStoragePromise = null; throw error; });
+  }
+  return accountStoragePromise;
 }

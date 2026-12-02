@@ -1,0 +1,627 @@
+<!DOCTYPE html>
+
+<html class="dark" lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" name="viewport"/>
+<meta content="mobile_tab" name="shell-type"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com" rel="preconnect"/>
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Space+Grotesk:wght@500;600;700&amp;display=swap" rel="stylesheet"/>
+<script src="https://cdn.tailwindcss.com"></script>
+<script id="tailwind-config">
+    tailwind.config = {
+      darkMode: "class",
+      theme: {
+        extend: {
+          colors: {
+            "surface-tint": "#4edea3",
+            "primary": "#4edea3",
+            "primary-container": "#10b981",
+            "background": "#090a0f",
+            "surface": "#090a0f",
+            "card-bg": "#0f1118",
+            "card-elevated": "#13151f",
+            "on-surface": "#f8fafc",
+            "on-surface-variant": "#94a3b8",
+            "loss-crimson": "#f87171",
+            "growth-emerald": "#34d399",
+            "action-blue": "#38bdf8",
+            "action-indigo": "#818cf8"
+          },
+          fontFamily: {
+            "sans": ["Inter", "sans-serif"],
+            "numeric-data": ["Space Grotesk", "sans-serif"],
+            "headline-md": ["Space Grotesk", "sans-serif"],
+            "headline-sm": ["Space Grotesk", "sans-serif"],
+            "headline-xl-mobile": ["Space Grotesk", "sans-serif"]
+          }
+        }
+      }
+    };
+  </script>
+<style>
+    @layer base {
+      html, body {
+        width: 100%;
+        margin: 0;
+        padding: 0;
+        background-color: #090a0f;
+        color: #f8fafc;
+      }
+      body {
+        overscroll-behavior-y: none;
+        -webkit-tap-highlight-color: transparent;
+        font-family: 'Inter', sans-serif;
+      }
+      .pb-safe { padding-bottom: env(safe-area-inset-bottom, 0px); }
+      .pt-safe { padding-top: env(safe-area-inset-top, 0px); }
+    }
+    ::-webkit-scrollbar { display: none; }
+    body {
+      min-height: max(884px, 100dvh);
+    }
+  </style>
+</head>
+<body class="bg-[#090a0f] text-[#f8fafc] flex flex-col min-h-screen antialiased select-none">
+<!-- Top App Header -->
+<header class="fixed top-0 inset-x-0 z-50 bg-[#090a0f]/90 backdrop-blur-xl pt-safe border-b border-white/[0.06]">
+<div class="h-16 px-4 flex items-center justify-between">
+<div class="flex items-center gap-2.5">
+<span class="font-headline-md text-xl tracking-tight font-bold text-white uppercase">KYROS</span>
+<div class="flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-emerald-500/10 border border-emerald-500/20">
+<span class="w-1.5 h-1.5 rounded-full bg-[#4edea3] animate-pulse"></span>
+<span class="text-[11px] font-semibold text-[#4edea3] tracking-wider uppercase">LIVE</span>
+</div>
+</div>
+<div class="flex items-center gap-2">
+<button aria-label="Notifications" class="w-10 h-10 rounded-full flex items-center justify-center text-slate-400 hover:text-white hover:bg-white/5 active:scale-95 transition-all relative">
+<span class="material-symbols-outlined text-[22px]">notifications</span>
+<span class="absolute top-2.5 right-2.5 w-2 h-2 rounded-full bg-[#4edea3] ring-2 ring-[#090a0f]"></span>
+</button>
+<div class="w-8 h-8 rounded-full bg-[#4edea3] flex items-center justify-center text-[#090a0f] ring-2 ring-[#4edea3]/30">
+<span class="material-symbols-outlined text-[19px] font-semibold">person</span>
+</div>
+</div>
+</div>
+</header>
+<!-- Main Scrollable Content -->
+<main class="flex-1 flex flex-col relative w-full pt-16 pb-24 bg-[#090a0f]">
+<div class="flex flex-col w-full pb-6">
+<!-- 1. Search & Segmented Filter Bar -->
+<section class="px-4 pt-4 pb-2">
+<div class="relative w-full">
+<div class="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-slate-400">
+<span class="material-symbols-outlined text-[20px]">search</span>
+</div>
+<input class="w-full h-11 pl-10 pr-10 rounded-xl bg-[#13151f] text-white placeholder-slate-500 text-sm border border-white/[0.08] focus:border-[#4edea3]/60 focus:outline-none focus:ring-1 focus:ring-[#4edea3]/40 transition-all shadow-inner" id="searchTransactions" placeholder="Search 38 transactions..." type="text"/>
+<div class="absolute inset-y-0 right-0 pr-2.5 flex items-center">
+<button aria-label="Clear search" class="hidden p-1 rounded-full text-slate-400 hover:text-white hover:bg-white/10 transition-colors" id="clearSearchBtn">
+<span class="material-symbols-outlined text-[18px]">close</span>
+</button>
+</div>
+</div>
+<!-- Filter Chips Carousel -->
+<div class="flex items-center gap-2 overflow-x-auto pt-3 pb-1 no-scrollbar -mx-4 px-4" id="filter-pills-bar">
+<button class="filter-chip active flex-shrink-0 h-8 px-3.5 rounded-full bg-white text-[#090a0f] text-xs font-semibold flex items-center gap-1.5 shadow-sm active:scale-95 transition-all" data-filter="all">
+<span>All</span>
+<span class="bg-[#090a0f]/20 px-1.5 py-0.2 rounded-full font-numeric-data text-[10px]">38</span>
+</button>
+<button class="filter-chip flex-shrink-0 h-8 px-3.5 rounded-full bg-[#13151f] text-slate-300 hover:text-white border border-white/[0.08] text-xs font-medium flex items-center gap-1 active:scale-95 transition-all" data-filter="month">
+<span class="material-symbols-outlined text-[15px] text-slate-400">calendar_today</span>
+<span>This Month</span>
+</button>
+<button class="filter-chip flex-shrink-0 h-8 px-3.5 rounded-full bg-[#13151f] text-slate-300 hover:text-white border border-white/[0.08] text-xs font-medium flex items-center gap-1.5 active:scale-95 transition-all" data-filter="inflow">
+<span class="w-2 h-2 rounded-full bg-[#4edea3]"></span>
+<span>Inflow</span>
+</button>
+<button class="filter-chip flex-shrink-0 h-8 px-3.5 rounded-full bg-[#13151f] text-slate-300 hover:text-white border border-white/[0.08] text-xs font-medium flex items-center gap-1.5 active:scale-95 transition-all" data-filter="outflow">
+<span class="w-2 h-2 rounded-full bg-[#f87171]"></span>
+<span>Outflow</span>
+</button>
+<button class="filter-chip flex-shrink-0 h-8 px-3.5 rounded-full bg-[#13151f] text-slate-300 hover:text-white border border-white/[0.08] text-xs font-medium flex items-center gap-1.5 active:scale-95 transition-all" data-filter="flagged">
+<span class="material-symbols-outlined text-[15px] text-amber-400">flag</span>
+<span>Flagged</span>
+<span class="bg-amber-400/10 text-amber-300 px-1.5 py-0.2 rounded-full font-numeric-data text-[10px] font-semibold">2</span>
+</button>
+</div>
+</section>
+<!-- 2. OCTOBER OUTFLOW Summary Card -->
+<section class="px-4 pt-2 pb-4">
+<div class="relative overflow-hidden rounded-2xl bg-[#0f1118] border border-white/[0.08] shadow-xl p-5">
+<div class="absolute -right-12 -bottom-12 w-40 h-40 rounded-full bg-emerald-500/5 pointer-events-none blur-3xl"></div>
+<!-- Card Top Bar -->
+<div class="flex items-center justify-between">
+<div class="flex items-center gap-2">
+<span class="text-[11px] font-semibold uppercase tracking-wider text-slate-400">October Outflow</span>
+<span class="w-1 h-1 rounded-full bg-slate-600"></span>
+<span class="text-[11px] font-medium text-slate-400">31 Days</span>
+</div>
+<div class="flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-emerald-500/10 border border-emerald-500/20 text-[#4edea3]">
+<span class="material-symbols-outlined text-[14px]">trending_down</span>
+<span class="text-xs font-semibold">-4.2% vs last mo</span>
+</div>
+</div>
+<!-- Outflow Hero Balance -->
+<div class="mt-2.5 flex items-baseline gap-2">
+<span class="font-headline-xl-mobile text-3xl font-bold tracking-tight text-white font-numeric-data">₹92,430.00</span>
+<span class="text-xs font-medium text-slate-400">INR Net</span>
+</div>
+<!-- Segmented Multi-Category Burn Bar -->
+<div class="mt-4">
+<div class="w-full h-2.5 rounded-full overflow-hidden flex bg-black/40 p-0.5 gap-0.5 border border-white/[0.06]">
+<div class="h-full rounded-l-full bg-amber-500 transition-all duration-500" style="width: 32%;" title="Food 32%"></div>
+<div class="h-full bg-indigo-500 transition-all duration-500" style="width: 27%;" title="Housing 27%"></div>
+<div class="h-full bg-sky-400 transition-all duration-500" style="width: 15%;" title="Tech 15%"></div>
+<div class="h-full bg-emerald-400 transition-all duration-500" style="width: 14%;" title="Lifestyle 14%"></div>
+<div class="h-full bg-rose-400 transition-all duration-500" style="width: 5%;" title="Fuel 5%"></div>
+<div class="h-full rounded-r-full bg-slate-600 transition-all duration-500" style="width: 7%;" title="Other 7%"></div>
+</div>
+<!-- Legend Grid -->
+<div class="mt-3 grid grid-cols-3 gap-y-2 gap-x-2 text-slate-400 text-xs">
+<div class="flex items-center gap-1.5">
+<span class="w-2 h-2 rounded-full bg-amber-500 flex-shrink-0"></span>
+<span class="truncate">Food <strong class="text-white font-numeric-data font-semibold">32%</strong></span>
+</div>
+<div class="flex items-center gap-1.5">
+<span class="w-2 h-2 rounded-full bg-indigo-500 flex-shrink-0"></span>
+<span class="truncate">Housing <strong class="text-white font-numeric-data font-semibold">27%</strong></span>
+</div>
+<div class="flex items-center gap-1.5">
+<span class="w-2 h-2 rounded-full bg-sky-400 flex-shrink-0"></span>
+<span class="truncate">Tech <strong class="text-white font-numeric-data font-semibold">15%</strong></span>
+</div>
+<div class="flex items-center gap-1.5">
+<span class="w-2 h-2 rounded-full bg-emerald-400 flex-shrink-0"></span>
+<span class="truncate">Lifestyle <strong class="text-white font-numeric-data font-semibold">14%</strong></span>
+</div>
+<div class="flex items-center gap-1.5">
+<span class="w-2 h-2 rounded-full bg-rose-400 flex-shrink-0"></span>
+<span class="truncate">Fuel <strong class="text-white font-numeric-data font-semibold">5%</strong></span>
+</div>
+<div class="flex items-center gap-1.5">
+<span class="w-2 h-2 rounded-full bg-slate-500 flex-shrink-0"></span>
+<span class="truncate">Other <strong class="text-white font-numeric-data font-semibold">7%</strong></span>
+</div>
+</div>
+</div>
+<!-- Status & Actions Footer -->
+<div class="mt-4 pt-3.5 border-t border-white/[0.06] -mx-5 -mb-5 px-5 py-3 bg-black/20 flex items-center justify-between">
+<div class="flex items-center gap-1.5 text-slate-400">
+<span class="w-2 h-2 rounded-full bg-[#4edea3] animate-pulse"></span>
+<span class="text-xs">Ledger synced 2m ago</span>
+</div>
+<div class="flex items-center gap-2">
+<button class="h-8 px-3 rounded-lg bg-[#13151f] hover:bg-white/10 text-white border border-white/[0.08] shadow-sm text-xs font-semibold flex items-center gap-1 active:scale-95 transition-all" id="scanReceiptBtn">
+<span class="material-symbols-outlined text-[16px] text-[#4edea3]">document_scanner</span>
+<span>Scan</span>
+</button>
+<button class="h-8 px-3 rounded-lg bg-[#13151f] hover:bg-white/10 text-white border border-white/[0.08] shadow-sm text-xs font-semibold flex items-center gap-1 active:scale-95 transition-all" id="exportCsvBtn">
+<span class="material-symbols-outlined text-[16px] text-slate-400">download</span>
+<span>Export CSV</span>
+</button>
+</div>
+</div>
+</div>
+</section>
+<!-- 3. Chronological Transaction Groups -->
+<section class="flex flex-col w-full" id="ledgerContainer">
+<!-- GROUP 1: TODAY, 24 OCT -->
+<div class="transaction-group mb-5">
+<div class="sticky top-16 z-20 px-4 py-2 bg-[#090a0f]/95 backdrop-blur-md flex items-center justify-between">
+<div class="flex items-center gap-2">
+<span class="text-xs font-bold uppercase tracking-wider text-white">TODAY, 24 OCT</span>
+<span class="px-2 py-0.5 rounded-full bg-[#13151f] border border-white/[0.06] font-numeric-data text-[11px] text-slate-400 font-semibold">2 TXNs</span>
+</div>
+<span class="font-numeric-data text-xs font-semibold text-[#f87171]">-₹1,060.00</span>
+</div>
+<div class="px-4 flex flex-col gap-2.5 pt-1">
+<!-- Row 1: Swiggy Gourmet -->
+<div class="transaction-row group rounded-2xl bg-[#0f1118] border border-white/[0.08] p-3.5 shadow-sm hover:border-white/20 transition-all active:scale-[0.99] cursor-pointer flex items-center justify-between" data-category="dining" data-type="outflow">
+<div class="flex items-center gap-3 min-w-0">
+<div class="w-11 h-11 rounded-xl bg-orange-500/10 border border-orange-500/20 text-orange-400 flex items-center justify-center flex-shrink-0 group-hover:scale-105 transition-transform">
+<span class="material-symbols-outlined text-[22px]">restaurant</span>
+</div>
+<div class="flex flex-col min-w-0">
+<div class="flex items-center gap-1.5">
+<span class="text-sm font-semibold text-white truncate">Swiggy Gourmet Delivery</span>
+<span class="px-1.5 py-0.2 rounded-md bg-orange-500/15 border border-orange-500/30 text-orange-300 text-[10px] font-bold tracking-wide flex-shrink-0">DINING</span>
+</div>
+<div class="flex items-center gap-1.5 text-slate-400 text-xs pt-0.5">
+<span>HDFC Infinia</span>
+<span>•</span>
+<span class="font-numeric-data">14:15</span>
+<span>•</span>
+<span class="text-[#4edea3] flex items-center text-[11px] font-medium">
+<span class="material-symbols-outlined text-[13px] mr-0.5">verified</span> 5% Reward
+                    </span>
+</div>
+</div>
+</div>
+<div class="text-right flex-shrink-0 pl-2">
+<span class="font-numeric-data text-sm font-bold text-white block">-₹640.00</span>
+<span class="text-[11px] text-slate-400">Food &amp; Dining</span>
+</div>
+</div>
+<!-- Row 2: Blue Tokai -->
+<div class="transaction-row group rounded-2xl bg-[#0f1118] border border-white/[0.08] p-3.5 shadow-sm hover:border-white/20 transition-all active:scale-[0.99] cursor-pointer flex items-center justify-between" data-category="cafe" data-type="outflow">
+<div class="flex items-center gap-3 min-w-0">
+<div class="w-11 h-11 rounded-xl bg-amber-500/10 border border-amber-500/20 text-amber-400 flex items-center justify-center flex-shrink-0 group-hover:scale-105 transition-transform">
+<span class="material-symbols-outlined text-[22px]">coffee</span>
+</div>
+<div class="flex flex-col min-w-0">
+<div class="flex items-center gap-1.5">
+<span class="text-sm font-semibold text-white truncate">Blue Tokai Coffee Roasters</span>
+<span class="px-1.5 py-0.2 rounded-md bg-amber-500/15 border border-amber-500/30 text-amber-300 text-[10px] font-bold tracking-wide flex-shrink-0">CAFE</span>
+</div>
+<div class="flex items-center gap-1.5 text-slate-400 text-xs pt-0.5">
+<span>GPay UPI</span>
+<span>•</span>
+<span class="font-numeric-data">10:30</span>
+<span>•</span>
+<span class="text-slate-400">Indiranagar Roastery</span>
+</div>
+</div>
+</div>
+<div class="text-right flex-shrink-0 pl-2">
+<span class="font-numeric-data text-sm font-bold text-white block">-₹420.00</span>
+<span class="text-[11px] text-slate-400">Quick Bite</span>
+</div>
+</div>
+</div>
+</div>
+<!-- GROUP 2: YESTERDAY, 23 OCT -->
+<div class="transaction-group mb-5">
+<div class="sticky top-16 z-20 px-4 py-2 bg-[#090a0f]/95 backdrop-blur-md flex items-center justify-between">
+<div class="flex items-center gap-2">
+<span class="text-xs font-bold uppercase tracking-wider text-white">YESTERDAY, 23 OCT</span>
+<span class="px-2 py-0.5 rounded-full bg-emerald-500/10 border border-emerald-500/20 font-numeric-data text-[11px] text-[#4edea3] font-semibold">3 TXNs</span>
+</div>
+<span class="font-numeric-data text-xs font-semibold text-[#4edea3]">Net +₹38,509.00</span>
+</div>
+<div class="px-4 flex flex-col gap-2.5 pt-1">
+<!-- Row 3: Client Retainer (Inflow) -->
+<div class="transaction-row group rounded-2xl bg-[#0f1118] border border-white/[0.08] p-3.5 shadow-sm hover:border-white/20 transition-all active:scale-[0.99] cursor-pointer flex items-center justify-between" data-category="inbound" data-type="inflow">
+<div class="flex items-center gap-3 min-w-0">
+<div class="w-11 h-11 rounded-xl bg-emerald-500/10 border border-emerald-500/20 text-[#4edea3] flex items-center justify-center flex-shrink-0 group-hover:scale-105 transition-transform">
+<span class="material-symbols-outlined text-[22px]">savings</span>
+</div>
+<div class="flex flex-col min-w-0">
+<div class="flex items-center gap-1.5">
+<span class="text-sm font-semibold text-white truncate">Client Retainer Wire • Studio Apex</span>
+<span class="px-1.5 py-0.2 rounded-md bg-emerald-500/15 border border-emerald-500/30 text-[#4edea3] text-[10px] font-bold tracking-wide flex-shrink-0">INBOUND</span>
+</div>
+<div class="flex items-center gap-1.5 text-slate-400 text-xs pt-0.5">
+<span>ICICI Corporate</span>
+<span>•</span>
+<span class="font-numeric-data">16:10</span>
+<span>•</span>
+<span class="text-sky-400 font-medium">NEFT Ref #9812</span>
+</div>
+</div>
+</div>
+<div class="text-right flex-shrink-0 pl-2">
+<span class="font-numeric-data text-sm font-bold text-[#4edea3] block">+₹65,000.00</span>
+<span class="text-[11px] text-[#4edea3]/80 font-medium">Invoice #104</span>
+</div>
+</div>
+<!-- Row 4: Zerodha SIP -->
+<div class="transaction-row group rounded-2xl bg-[#0f1118] border border-white/[0.08] p-3.5 shadow-sm hover:border-white/20 transition-all active:scale-[0.99] cursor-pointer flex items-center justify-between" data-category="wealth" data-type="outflow">
+<div class="flex items-center gap-3 min-w-0">
+<div class="w-11 h-11 rounded-xl bg-indigo-500/10 border border-indigo-500/20 text-indigo-400 flex items-center justify-center flex-shrink-0 group-hover:scale-105 transition-transform">
+<span class="material-symbols-outlined text-[22px]">monitoring</span>
+</div>
+<div class="flex flex-col min-w-0">
+<div class="flex items-center gap-1.5">
+<span class="text-sm font-semibold text-white truncate">Zerodha Equity Fund Transfer</span>
+<span class="px-1.5 py-0.2 rounded-md bg-indigo-500/15 border border-indigo-500/30 text-indigo-300 text-[10px] font-bold tracking-wide flex-shrink-0">WEALTH</span>
+</div>
+<div class="flex items-center gap-1.5 text-slate-400 text-xs pt-0.5">
+<span>Auto-Debit SIP</span>
+<span>•</span>
+<span class="font-numeric-data">09:15</span>
+<span>•</span>
+<span class="text-slate-400">Nifty 50 Index</span>
+</div>
+</div>
+</div>
+<div class="text-right flex-shrink-0 pl-2">
+<span class="font-numeric-data text-sm font-bold text-white block">-₹25,000.00</span>
+<span class="text-[11px] text-slate-400">Investment</span>
+</div>
+</div>
+<!-- Row 5: Blinkit Groceries -->
+<div class="transaction-row group rounded-2xl bg-[#0f1118] border border-white/[0.08] p-3.5 shadow-sm hover:border-white/20 transition-all active:scale-[0.99] cursor-pointer flex items-center justify-between" data-category="supplies" data-type="outflow">
+<div class="flex items-center gap-3 min-w-0">
+<div class="w-11 h-11 rounded-xl bg-yellow-500/10 border border-yellow-500/20 text-yellow-400 flex items-center justify-center flex-shrink-0 group-hover:scale-105 transition-transform">
+<span class="material-symbols-outlined text-[22px]">shopping_basket</span>
+</div>
+<div class="flex flex-col min-w-0">
+<div class="flex items-center gap-1.5">
+<span class="text-sm font-semibold text-white truncate">Blinkit Daily Essentials</span>
+<span class="px-1.5 py-0.2 rounded-md bg-yellow-500/15 border border-yellow-500/30 text-yellow-300 text-[10px] font-bold tracking-wide flex-shrink-0">SUPPLIES</span>
+</div>
+<div class="flex items-center gap-1.5 text-slate-400 text-xs pt-0.5">
+<span>HDFC Infinia</span>
+<span>•</span>
+<span class="font-numeric-data">20:04</span>
+<span>•</span>
+<span class="text-slate-400">Household pantry</span>
+</div>
+</div>
+</div>
+<div class="text-right flex-shrink-0 pl-2">
+<span class="font-numeric-data text-sm font-bold text-white block">-₹1,491.00</span>
+<span class="text-[11px] text-slate-400">Groceries</span>
+</div>
+</div>
+</div>
+</div>
+<!-- GROUP 3: 21 OCT -->
+<div class="transaction-group mb-5">
+<div class="sticky top-16 z-20 px-4 py-2 bg-[#090a0f]/95 backdrop-blur-md flex items-center justify-between">
+<div class="flex items-center gap-2">
+<span class="text-xs font-bold uppercase tracking-wider text-white">21 OCT</span>
+<span class="px-2 py-0.5 rounded-full bg-[#13151f] border border-white/[0.06] font-numeric-data text-[11px] text-slate-400 font-semibold">2 TXNs</span>
+</div>
+<span class="font-numeric-data text-xs font-semibold text-[#f87171]">-₹3,599.00</span>
+</div>
+<div class="px-4 flex flex-col gap-2.5 pt-1">
+<!-- Row 6: Apple Services (Flagged) -->
+<div class="transaction-row group rounded-2xl bg-[#0f1118] border border-white/[0.08] p-3.5 shadow-sm hover:border-white/20 transition-all active:scale-[0.99] cursor-pointer flex items-center justify-between" data-category="saas" data-flagged="true" data-type="outflow">
+<div class="flex items-center gap-3 min-w-0">
+<div class="w-11 h-11 rounded-xl bg-slate-800/60 border border-white/[0.08] text-slate-300 flex items-center justify-center flex-shrink-0 group-hover:scale-105 transition-transform">
+<span class="material-symbols-outlined text-[22px]">devices</span>
+</div>
+<div class="flex flex-col min-w-0">
+<div class="flex items-center gap-1.5">
+<span class="text-sm font-semibold text-white truncate">Apple Services Digital</span>
+<span class="px-1.5 py-0.2 rounded-md bg-slate-700/50 border border-slate-600/50 text-slate-200 text-[10px] font-bold tracking-wide flex-shrink-0">SAAS</span>
+<span class="material-symbols-outlined text-amber-400 text-[15px]" title="Flagged recurring subscription">flag</span>
+</div>
+<div class="flex items-center gap-1.5 text-slate-400 text-xs pt-0.5">
+<span>iCloud+ &amp; Music</span>
+<span>•</span>
+<span class="font-numeric-data">02:00</span>
+<span>•</span>
+<span class="text-[#4edea3] font-medium text-[11px]">Auto Renewed</span>
+</div>
+</div>
+</div>
+<div class="text-right flex-shrink-0 pl-2">
+<span class="font-numeric-data text-sm font-bold text-white block">-₹399.00</span>
+<span class="text-[11px] text-slate-400">Monthly recurring</span>
+</div>
+</div>
+<!-- Row 7: Shell Fuel Station (Flagged) -->
+<div class="transaction-row group rounded-2xl bg-[#0f1118] border border-white/[0.08] p-3.5 shadow-sm hover:border-white/20 transition-all active:scale-[0.99] cursor-pointer flex items-center justify-between" data-category="auto" data-flagged="true" data-type="outflow">
+<div class="flex items-center gap-3 min-w-0">
+<div class="w-11 h-11 rounded-xl bg-rose-500/10 border border-rose-500/20 text-rose-400 flex items-center justify-center flex-shrink-0 group-hover:scale-105 transition-transform">
+<span class="material-symbols-outlined text-[22px]">local_gas_station</span>
+</div>
+<div class="flex flex-col min-w-0">
+<div class="flex items-center gap-1.5">
+<span class="text-sm font-semibold text-white truncate">Shell Fuel Station Varthur</span>
+<span class="px-1.5 py-0.2 rounded-md bg-rose-500/15 border border-rose-500/30 text-rose-300 text-[10px] font-bold tracking-wide flex-shrink-0">AUTO</span>
+<span class="material-symbols-outlined text-amber-400 text-[15px]" title="Flagged for manual review">flag</span>
+</div>
+<div class="flex items-center gap-1.5 text-slate-400 text-xs pt-0.5">
+<span>ICICI Debit</span>
+<span>•</span>
+<span class="font-numeric-data">18:30</span>
+<span>•</span>
+<span class="text-slate-400">V-Power Petrol</span>
+</div>
+</div>
+</div>
+<div class="text-right flex-shrink-0 pl-2">
+<span class="font-numeric-data text-sm font-bold text-white block">-₹3,200.00</span>
+<span class="text-[11px] text-slate-400">Fuel &amp; Vehicle</span>
+</div>
+</div>
+</div>
+</div>
+</section>
+<!-- Empty State Container -->
+<div class="hidden px-4 py-12 flex flex-col items-center justify-center text-center" id="ledgerEmptyState">
+<div class="w-14 h-14 rounded-2xl bg-[#13151f] border border-white/[0.08] flex items-center justify-center text-slate-400 mb-3">
+<span class="material-symbols-outlined text-[32px]">filter_alt_off</span>
+</div>
+<span class="text-base font-bold text-white font-headline-sm">No transactions match</span>
+<p class="text-xs text-slate-400 max-w-xs mt-1">Try resetting the filter pills or adjust your search keywords.</p>
+<button class="mt-4 px-4 py-2 rounded-xl bg-[#4edea3] text-[#090a0f] text-xs font-semibold shadow-md active:scale-95 transition-all" id="resetFiltersBtn">
+          Reset All Filters
+        </button>
+</div>
+</div>
+<!-- Quick Feedback Toast Banner -->
+<div class="fixed bottom-20 inset-x-4 z-40 bg-[#13151f] border border-white/[0.12] text-white px-4 py-3 rounded-xl shadow-2xl flex items-center justify-between transition-all duration-300 opacity-0 translate-y-6 pointer-events-none" id="toastNotification">
+<div class="flex items-center gap-2.5">
+<span class="material-symbols-outlined text-[20px] text-[#4edea3]" id="toastIcon">check_circle</span>
+<span class="text-xs font-medium" id="toastMessage">Action completed successfully</span>
+</div>
+<button class="text-slate-400 hover:text-white p-1" id="dismissToast">
+<span class="material-symbols-outlined text-[18px]">close</span>
+</button>
+</div>
+</main>
+<!-- Fixed Bottom Navigation Bar -->
+<nav class="fixed bottom-0 inset-x-0 z-50 pb-safe bg-[#090a0f]/95 backdrop-blur-xl border-t border-white/[0.08] shadow-[0_-1px_16px_rgba(0,0,0,0.6)]">
+<div class="flex justify-around items-center h-16 px-2">
+<a class="flex-1 flex flex-col items-center justify-center h-12 text-slate-400 hover:text-white transition-all group" data-path="home" href="#">
+<span class="material-symbols-outlined text-[22px] group-hover:scale-105 transition-transform">dashboard</span>
+<span class="text-[10px] uppercase font-semibold tracking-wider mt-0.5">Home</span>
+</a>
+<a aria-current="page" class="flex-1 flex flex-col items-center justify-center h-12 text-[#4edea3] font-bold transition-all group" data-path="activity" href="#">
+<span class="material-symbols-outlined text-[22px] group-hover:scale-105 transition-transform">receipt_long</span>
+<span class="text-[10px] uppercase font-semibold tracking-wider mt-0.5">Activity</span>
+</a>
+<a class="flex-1 flex flex-col items-center justify-center h-12 text-slate-400 hover:text-white transition-all group" data-path="budgets" href="#">
+<span class="material-symbols-outlined text-[22px] group-hover:scale-105 transition-transform">pie_chart</span>
+<span class="text-[10px] uppercase font-semibold tracking-wider mt-0.5">Budgets</span>
+</a>
+<a class="flex-1 flex flex-col items-center justify-center h-12 text-slate-400 hover:text-white transition-all group" data-path="accounts" href="#">
+<span class="material-symbols-outlined text-[22px] group-hover:scale-105 transition-transform">account_balance_wallet</span>
+<span class="text-[10px] uppercase font-semibold tracking-wider mt-0.5">Accounts</span>
+</a>
+</div>
+</nav>
+<!-- Interactive Logic -->
+<script>
+    (function () {
+      const searchInput = document.getElementById('searchTransactions');
+      const clearSearchBtn = document.getElementById('clearSearchBtn');
+      const filterChips = document.querySelectorAll('.filter-chip');
+      const rows = document.querySelectorAll('.transaction-row');
+      const groups = document.querySelectorAll('.transaction-group');
+      const emptyState = document.getElementById('ledgerEmptyState');
+      const resetFiltersBtn = document.getElementById('resetFiltersBtn');
+      const toast = document.getElementById('toastNotification');
+      const toastMessage = document.getElementById('toastMessage');
+      const toastIcon = document.getElementById('toastIcon');
+      const dismissToast = document.getElementById('dismissToast');
+      const exportCsvBtn = document.getElementById('exportCsvBtn');
+      const scanReceiptBtn = document.getElementById('scanReceiptBtn');
+
+      let currentFilter = 'all';
+      let currentQuery = '';
+      let toastTimeout;
+
+      function showToast(message, icon = 'check_circle') {
+        if (toastTimeout) clearTimeout(toastTimeout);
+        toastMessage.textContent = message;
+        toastIcon.textContent = icon;
+        toast.classList.remove('opacity-0', 'translate-y-6', 'pointer-events-none');
+        toast.classList.add('opacity-100', 'translate-y-0', 'pointer-events-auto');
+
+        toastTimeout = setTimeout(() => {
+          hideToast();
+        }, 3000);
+      }
+
+      function hideToast() {
+        toast.classList.add('opacity-0', 'translate-y-6', 'pointer-events-none');
+        toast.classList.remove('opacity-100', 'translate-y-0', 'pointer-events-auto');
+      }
+
+      if (dismissToast) {
+        dismissToast.addEventListener('click', hideToast);
+      }
+
+      function filterTransactions() {
+        let visibleCount = 0;
+
+        rows.forEach(row => {
+          const text = row.textContent.toLowerCase();
+          const type = row.dataset.type;
+          const isFlagged = row.dataset.flagged === 'true';
+
+          let matchesFilter = false;
+          if (currentFilter === 'all' || currentFilter === 'month') {
+            matchesFilter = true;
+          } else if (currentFilter === 'inflow' && type === 'inflow') {
+            matchesFilter = true;
+          } else if (currentFilter === 'outflow' && type === 'outflow') {
+            matchesFilter = true;
+          } else if (currentFilter === 'flagged' && isFlagged) {
+            matchesFilter = true;
+          }
+
+          const matchesQuery = !currentQuery || text.includes(currentQuery);
+
+          if (matchesFilter && matchesQuery) {
+            row.style.display = 'flex';
+            visibleCount++;
+          } else {
+            row.style.display = 'none';
+          }
+        });
+
+        // Toggle group headers based on item visibility
+        groups.forEach(group => {
+          const groupRows = group.querySelectorAll('.transaction-row');
+          let anyVisible = false;
+          groupRows.forEach(r => {
+            if (r.style.display !== 'none') anyVisible = true;
+          });
+          group.style.display = anyVisible ? 'block' : 'none';
+        });
+
+        if (emptyState) {
+          emptyState.classList.toggle('hidden', visibleCount > 0);
+          emptyState.classList.toggle('flex', visibleCount === 0);
+        }
+      }
+
+      // Filter chips click handling
+      filterChips.forEach(chip => {
+        chip.addEventListener('click', () => {
+          filterChips.forEach(c => {
+            c.classList.remove('bg-white', 'text-[#090a0f]', 'font-semibold');
+            c.classList.add('bg-[#13151f]', 'text-slate-300', 'font-medium');
+          });
+          chip.classList.remove('bg-[#13151f]', 'text-slate-300', 'font-medium');
+          chip.classList.add('bg-white', 'text-[#090a0f]', 'font-semibold');
+
+          currentFilter = chip.dataset.filter;
+          filterTransactions();
+        });
+      });
+
+      // Search typing
+      if (searchInput) {
+        searchInput.addEventListener('input', (e) => {
+          currentQuery = e.target.value.trim().toLowerCase();
+          if (clearSearchBtn) {
+            clearSearchBtn.classList.toggle('hidden', currentQuery.length === 0);
+          }
+          filterTransactions();
+        });
+      }
+
+      if (clearSearchBtn) {
+        clearSearchBtn.addEventListener('click', () => {
+          searchInput.value = '';
+          currentQuery = '';
+          clearSearchBtn.classList.add('hidden');
+          filterTransactions();
+          searchInput.focus();
+        });
+      }
+
+      if (resetFiltersBtn) {
+        resetFiltersBtn.addEventListener('click', () => {
+          const allChip = document.querySelector('[data-filter="all"]');
+          if (allChip) allChip.click();
+          if (searchInput) {
+            searchInput.value = '';
+            currentQuery = '';
+            if (clearSearchBtn) clearSearchBtn.classList.add('hidden');
+          }
+          filterTransactions();
+        });
+      }
+
+      // Action buttons
+      if (exportCsvBtn) {
+        exportCsvBtn.addEventListener('click', () => {
+          showToast('Exporting 38 records to Kyros_Oct2024.csv...', 'download_done');
+        });
+      }
+
+      if (scanReceiptBtn) {
+        scanReceiptBtn.addEventListener('click', () => {
+          showToast('Launching Kyros Smart Receipt OCR...', 'photo_camera');
+        });
+      }
+
+      // Row clicks
+      rows.forEach(row => {
+        row.addEventListener('click', () => {
+          const title = row.querySelector('.truncate')?.textContent || 'Transaction';
+          showToast(`Opened inspection view for ${title}`, 'receipt_long');
+        });
+      });
+    })();
+  </script>
+</body></html>

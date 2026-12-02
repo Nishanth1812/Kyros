@@ -1,12 +1,13 @@
+import type { NavigatorScreenParams } from '@react-navigation/native';
 import type { MonthScope } from '../lib/analytics';
 import type { TransactionType } from '../storage/types';
 
 /** Primary bottom navigation destinations. */
 export type RootTabParamList = {
   Dashboard: undefined;
-  Add: undefined;
   History: undefined;
   Budgets: undefined;
+  Accounts: undefined;
 };
 
 /**
@@ -15,7 +16,9 @@ export type RootTabParamList = {
  * month scope already passed by Dashboard.
  */
 export type RootStackParamList = {
-  MainTabs: undefined;
+  MainTabs: NavigatorScreenParams<RootTabParamList> | undefined;
+  AddTransaction: undefined;
+  TransactionDetail: { transactionId: number };
   Analytics: { initialScope?: MonthScope } | undefined;
   Settings: undefined;
   Data: undefined;
@@ -27,14 +30,16 @@ export type RootStackParamList = {
 /** Single source of truth for the tab bar; mirrored by the tab navigator. */
 export const PRIMARY_TAB_ROUTES = [
   'Dashboard',
-  'Add',
   'History',
   'Budgets',
+  'Accounts',
 ] as const satisfies ReadonlyArray<keyof RootTabParamList>;
 
 /** Single source of truth for the root stack; mirrored by the stack navigator. */
 export const ROOT_STACK_ROUTES = [
   'MainTabs',
+  'AddTransaction',
+  'TransactionDetail',
   'Analytics',
   'Settings',
   'Data',

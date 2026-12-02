@@ -7,9 +7,12 @@ import {
 } from '@react-navigation/native';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import { useMemo } from 'react';
-import { Text } from 'react-native';
+import { Text, View } from 'react-native';
 
+import { TabIcon } from '../components/TabIcon';
+import { designColors } from '../theme/theme';
 import AddTransactionScreen from '../screens/AddTransactionScreen';
+import AccountsScreen from '../screens/AccountsScreen';
 import AnalyticsScreen from '../screens/AnalyticsScreen';
 import BudgetsScreen from '../screens/BudgetsScreen';
 import CategoryManagementScreen from '../screens/CategoryManagementScreen';
@@ -17,6 +20,7 @@ import DashboardScreen from '../screens/DashboardScreen';
 import DataManagementScreen from '../screens/DataManagementScreen';
 import FinancialGoalsScreen from '../screens/FinancialGoalsScreen';
 import HistoryScreen from '../screens/HistoryScreen';
+import TransactionDetailScreen from '../screens/TransactionDetailScreen';
 import RecurringTransactionsScreen from '../screens/RecurringTransactionsScreen';
 import SettingsScreen from '../screens/SettingsScreen';
 import { useTheme } from '../theme/ThemeContext';
@@ -29,58 +33,43 @@ import {
 const Tab = createBottomTabNavigator<RootTabParamList>();
 const Stack = createNativeStackNavigator<RootStackParamList>();
 
-const tabIcons: Record<(typeof PRIMARY_TAB_ROUTES)[number], string> = {
-  Dashboard: '▦',
-  Add: '＋',
-  History: '◷',
-  Budgets: '◈',
-};
-
 function MainTabs() {
-  const { colors } = useTheme();
+  const { colors, isDark } = useTheme();
+  const design = designColors[isDark ? 'dark' : 'light'];
 
   return (
     <Tab.Navigator
       screenOptions={({ route }) => ({
         headerShown: false,
-        tabBarActiveTintColor: colors.primary,
-        tabBarInactiveTintColor: colors.textSecondary,
-        tabBarLabelStyle: { fontSize: 12, fontWeight: '600' },
+        tabBarActiveTintColor: isDark ? design.growth : design.action,
+        tabBarInactiveTintColor: design.muted,
+        tabBarLabelStyle: { fontSize: 11, fontWeight: '600' },
         tabBarStyle: {
-          backgroundColor: colors.surface,
-          borderTopColor: colors.border,
-          height: 62,
+          backgroundColor: isDark ? design.canvas : design.card,
+          borderTopColor: design.border,
+          height: 64,
           paddingBottom: 6,
+          paddingTop: 4,
         },
-        tabBarIcon: ({ color, size, focused }) => (
-          <Text
-            style={{ color, fontSize: size, fontWeight: focused ? '700' : '400' }}
-          >
-            {tabIcons[route.name]}
-          </Text>
-        ),
+        tabBarIcon: ({ color, size }) => <TabIcon name={route.name} color={color} size={size} />,
       })}
     >
       <Tab.Screen
         name="Dashboard"
         component={DashboardScreen}
-        options={{ tabBarAccessibilityLabel: 'Dashboard tab, view financial summary' }}
-      />
-      <Tab.Screen
-        name="Add"
-        component={AddTransactionScreen}
-        options={{ tabBarAccessibilityLabel: 'Add transaction tab, record income or expense' }}
+        options={{ tabBarLabel: 'Home', tabBarAccessibilityLabel: 'Dashboard tab, view financial summary' }}
       />
       <Tab.Screen
         name="History"
         component={HistoryScreen}
-        options={{ tabBarAccessibilityLabel: 'Transaction history tab, browse and filter transactions' }}
+        options={{ tabBarLabel: 'Activity', tabBarAccessibilityLabel: 'Transaction history tab, browse and filter transactions' }}
       />
       <Tab.Screen
         name="Budgets"
         component={BudgetsScreen}
         options={{ tabBarAccessibilityLabel: 'Monthly budgets tab, set and track spending limits' }}
       />
+      <Tab.Screen name="Accounts" component={AccountsScreen} options={{ tabBarAccessibilityLabel: 'Accounts tab' }} />
     </Tab.Navigator>
   );
 }
@@ -115,6 +104,8 @@ export default function AppNavigator() {
         }}
       >
         <Stack.Screen name="MainTabs" component={MainTabs} />
+        <Stack.Screen name="AddTransaction" component={AddTransactionScreen} options={{ presentation: 'modal' }} />
+        <Stack.Screen name="TransactionDetail" component={TransactionDetailScreen} />
         <Stack.Screen name="Analytics" component={AnalyticsScreen} />
         <Stack.Screen name="Settings" component={SettingsScreen} />
         <Stack.Screen name="Data" component={DataManagementScreen} />

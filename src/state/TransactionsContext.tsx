@@ -11,6 +11,7 @@ import {
 import { AppState } from 'react-native';
 
 import {
+  getAccountStorage,
   getBudgetStorage,
   getCategoryStorage,
   getDatabaseInstance,
@@ -18,11 +19,14 @@ import {
   getRecurringStorage,
   getTransactionStorage,
 } from '../lib/database';
+import { accountBalance, netWorth, grossAssets, totalLiabilities, groupTotals, creditUtilisationPct, netWorthDelta30d } from '../lib/accounts';
 import { msUntilNextLocalMidnight, todayISO } from '../lib/dates';
 import { findDueRecurringTransactions } from '../lib/recurringEngine';
 import {
   exportBackupData,
   restoreBackupData,
+  type Account,
+  type NewAccountInput,
   type Budget,
   type Category,
   type FinancialGoal,
@@ -40,6 +44,11 @@ import {
 type LoadStatus = 'loading' | 'ready' | 'error';
 
 interface TransactionsContextValue {
+  accounts: Account[];
+  addAccount: (input: NewAccountInput) => Promise<Account>;
+  updateAccount: (id: number, input: Partial<NewAccountInput>) => Promise<Account>;
+  deleteAccount: (id: number) => Promise<void>;
+  accountSummary: { balances: Record<number, number>; netWorth: number; grossAssets: number; totalLiabilities: number; groupTotals: ReturnType<typeof groupTotals>; creditUtilisationPct: number | null; netWorthDelta30d: ReturnType<typeof netWorthDelta30d> };
   transactions: Transaction[];
   categories: Category[];
   activeCategories: Category[];
@@ -91,6 +100,7 @@ function toMessage(error: unknown): string {
 }
 
 export function TransactionsProvider({ children }: { children: ReactNode }) {
+  const [accounts, setAccounts] = useState<Account[]>([]);
   const [transactions, setTransactions] = useState<Transaction[]>([]);
   const [categories, setCategories] = useState<Category[]>([]);
   const [budgets, setBudgets] = useState<Budget[]>([]);
@@ -105,22 +115,25 @@ export function TransactionsProvider({ children }: { children: ReactNode }) {
     if (!silent || !hasLoaded.current) setStatus('loading');
     setError(null);
     try {
-      const [transactionStorage, categoryStorage, budgetStorage, recurringStorage, goalStorage] =
+      const [transactionStorage, categoryStorage, budgetStorage, recurringStorage, goalStorage, accountStorage] =
         await Promise.all([
           getTransactionStorage(),
           getCategoryStorage(),
           getBudgetStorage(),
           getRecurringStorage(),
           getGoalStorage(),
+          getAccountStorage(),
         ]);
-      const [list, categoryList, budgetList, recurringList, goalList] = await Promise.all([
+      const [list, categoryList, budgetList, recurringList, goalList, accountList] = await Promise.all([
         transactionStorage.listTransactions(),
         categoryStorage.listCategories(undefined, true),
         budgetStorage.listBudgets(),
         recurringStorage.listRecurring(),
         goalStorage.listGoals(),
+        accountStorage.listAccounts(),
       ]);
       hasLoaded.current = true;
+      setAccounts(accountList);
       setTransactions(list);
       setCategories(categoryList);
       setBudgets(budgetList);
@@ -132,6 +145,23 @@ export function TransactionsProvider({ children }: { children: ReactNode }) {
       setStatus(hasLoaded.current ? 'ready' : 'error');
     }
   }, []);
+
+  const reloadAccounts = useCallback(async () => {
+    const storage = await getAccountStorage();
+    setAccounts(await storage.listAccounts());
+  }, []);
+  const addAccount = useCallback(async (input: NewAccountInput) => {
+    const created = await (await getAccountStorage()).addAccount(input);
+    await reloadAccounts(); return created;
+  }, [reloadAccounts]);
+  const updateAccount = useCallback(async (id: number, input: Partial<NewAccountInput>) => {
+    const updated = await (await getAccountStorage()).updateAccount(id, input);
+    await reloadAccounts(); return updated;
+  }, [reloadAccounts]);
+  const deleteAccount = useCallback(async (id: number) => {
+    await (await getAccountStorage()).deleteAccount(id);
+    await reloadAccounts();
+  }, [reloadAccounts]);
 
   const reloadTransactions = useCallback(async () => {
     const storage = await getTransactionStorage();
@@ -188,6 +218,14 @@ export function TransactionsProvider({ children }: { children: ReactNode }) {
       subscription.remove();
     };
   }, []);
+
+  const accountSummary = useMemo(() => ({
+    balances: Object.fromEntries(accounts.map(a => [a.id, accountBalance(a, transactions)])),
+    netWorth: netWorth(accounts, transactions), grossAssets: grossAssets(accounts, transactions),
+    totalLiabilities: totalLiabilities(accounts, transactions), groupTotals: groupTotals(accounts, transactions),
+    creditUtilisationPct: creditUtilisationPct(accounts, transactions),
+    netWorthDelta30d: netWorthDelta30d(accounts, transactions, todayStr),
+  }), [accounts, transactions, todayStr]);
 
   const dueRecurring = useMemo(
     () => findDueRecurringTransactions(recurring, todayStr),
@@ -453,6 +491,7 @@ export function TransactionsProvider({ children }: { children: ReactNode }) {
 
   const value = useMemo<TransactionsContextValue>(
     () => ({
+      accounts, addAccount, updateAccount, deleteAccount, accountSummary,
       transactions,
       categories,
       activeCategories,
@@ -486,6 +525,7 @@ export function TransactionsProvider({ children }: { children: ReactNode }) {
       restoreBackup,
     }),
     [
+      accounts, addAccount, updateAccount, deleteAccount, accountSummary,
       transactions,
       categories,
       activeCategories,

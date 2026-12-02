@@ -103,3 +103,10 @@ export function refreshAmountError<E extends AmountFeedback>(
   delete next.amountMinor;
   return next;
 }
+
+/** Split a formatted paise amount so its fraction can use a smaller text style. */
+export function formatCurrencyParts(amountMinor: number): { whole: string; fraction: string } {
+  const formatted = formatMinorUnits(amountMinor);
+  const dot = formatted.lastIndexOf('.');
+  return { whole: formatted.slice(0, dot), fraction: formatted.slice(dot) };
+}

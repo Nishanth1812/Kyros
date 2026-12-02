@@ -13,6 +13,7 @@ import {
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+
 import ScreenHeader from '../components/ScreenHeader';
 import { todayISO } from '../lib/dates';
 import { formatMinorUnits, parseAmountToMinorUnits } from '../lib/money';
@@ -187,6 +188,7 @@ export default function RecurringTransactionsScreen({ navigation }: Props) {
           {recurring.map((item) => (
             <View key={item.id} style={styles.scheduleCard}>
               <View style={styles.cardHeaderRow}>
+                <View style={styles.iconTile}><Text style={{ fontSize: 22, color: colors.primary }} accessible={false}>↻</Text></View>
                 <View style={styles.headerLeft}>
                   <Text style={styles.cardTitle}>{item.description || getCategoryName(item.categoryId)}</Text>
                   <Text style={styles.categorySubtext}>
@@ -453,8 +455,17 @@ const createStyles = (colors: ThemeColors) => StyleSheet.create({
   cardHeaderRow: {
     flexDirection: 'row',
     justifyContent: 'space-between',
-    alignItems: 'flex-start',
+    alignItems: 'center',
+    gap: spacing.md,
     marginBottom: spacing.xs,
+  },
+  iconTile: {
+    width: 48,
+    height: 48,
+    borderRadius: radius.md,
+    backgroundColor: colors.subtleGreen,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   headerLeft: {
     flex: 1,
@@ -474,7 +485,7 @@ const createStyles = (colors: ThemeColors) => StyleSheet.create({
     fontWeight: '800',
   },
   expenseText: {
-    color: colors.expense,
+    color: colors.text,
   },
   incomeText: {
     color: colors.income,
@@ -490,7 +501,7 @@ const createStyles = (colors: ThemeColors) => StyleSheet.create({
     backgroundColor: colors.subtleGreen,
     paddingHorizontal: spacing.sm,
     paddingVertical: 2,
-    borderRadius: radius.sm,
+    borderRadius: radius.md,
   },
   frequencyBadgeText: {
     fontSize: 11,
@@ -532,9 +543,9 @@ const createStyles = (colors: ThemeColors) => StyleSheet.create({
     flexWrap: 'wrap',
     gap: spacing.sm,
     marginTop: spacing.sm,
-    borderTopWidth: 1,
-    borderTopColor: colors.border,
-    paddingTop: spacing.sm,
+    backgroundColor: colors.surfaceElevated,
+    borderRadius: radius.md,
+    padding: spacing.xs,
   },
   cardBtn: {
     ...touchTargetStyle,
@@ -547,12 +558,10 @@ const createStyles = (colors: ThemeColors) => StyleSheet.create({
   },
   applyBtn: {
     ...touchTargetStyle,
-    backgroundColor: colors.subtleWarning,
-    borderWidth: 1,
-    borderColor: colors.warning,
+    backgroundColor: colors.primary,
   },
   applyBtnText: {
-    color: colors.text,
+    color: colors.onPrimary,
     fontSize: fontSize.caption,
     fontWeight: '700',
   },
@@ -569,9 +578,7 @@ const createStyles = (colors: ThemeColors) => StyleSheet.create({
   },
   dangerBtn: {
     ...touchTargetStyle,
-    backgroundColor: colors.subtleRed,
-    borderWidth: 1,
-    borderColor: colors.expense,
+    backgroundColor: colors.surfaceElevated,
   },
   dangerBtnText: {
     color: colors.expense,
